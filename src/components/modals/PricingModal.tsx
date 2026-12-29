@@ -19,7 +19,7 @@ export const PricingModal: React.FC = () => {
       <div className="w-full max-w-3xl max-h-[92vh] overflow-y-auto rounded-3xl bg-[#FAF9F5] shadow-2xl border border-[#e6e2d8]">
         <div className="px-6 py-5 border-b border-[#e6e2d8] flex items-center justify-between bg-white rounded-t-3xl">
           <div>
-            <h2 className="font-display text-2xl font-semibold text-slate-900">Ahaboard Plans</h2>
+            <h2 className="font-display text-2xl font-semibold text-slate-900">Chalkmind Plans</h2>
             <p className="text-xs text-slate-500 mt-0.5">Local demo billing toggle — switch freely to test Plus exports &amp; unlimited time!</p>
           </div>
           <button type="button" onClick={() => setPricingOpen(false)} className="p-1.5 rounded-xl hover:bg-slate-100 cursor-pointer">
@@ -90,7 +90,7 @@ export const PricingModal: React.FC = () => {
               )}
               <div className="flex items-center gap-1.5 text-sm font-bold text-amber-300 uppercase tracking-wide">
                 <Crown className="w-4 h-4" />
-                Ahaboard Plus
+                Chalkmind Plus
               </div>
               <div className="mt-2 flex items-baseline gap-1.5">
                 <span className="font-display text-4xl font-semibold">{currentPrice.amount}</span>

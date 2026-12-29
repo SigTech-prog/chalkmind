@@ -30,37 +30,39 @@ export function summarizeBoard(pages: BoardPage[]): string {
     .slice(0, 6000);
 }
 
-export async function checkServerHealth(): Promise<{ hasGemini: boolean; hasOpenAI: boolean }> {
+export async function checkServerHealth(): Promise<{ hasGemini: boolean; hasOpenAI: boolean; hasClaude: boolean }> {
   try {
     const res = await fetch('/api/health');
-    if (!res.ok) return { hasGemini: false, hasOpenAI: false };
+    if (!res.ok) return { hasGemini: false, hasOpenAI: false, hasClaude: false };
     const data = await res.json();
-    return { hasGemini: Boolean(data.hasGemini), hasOpenAI: Boolean(data.hasOpenAI) };
+    return {
+      hasGemini: Boolean(data.hasGemini),
+      hasOpenAI: Boolean(data.hasOpenAI),
+      hasClaude: Boolean(data.hasClaude),
+    };
   } catch {
-    return { hasGemini: false, hasOpenAI: false };
+    return { hasGemini: false, hasOpenAI: false, hasClaude: false };
   }
 }
 
 export function resolveEffectiveProvider(
   settings: UserSettings,
-  serverHealth: { hasGemini: boolean; hasOpenAI: boolean }
-): 'gemini' | 'openai' | 'demo' {
+  serverHealth: { hasGemini: boolean; hasOpenAI: boolean; hasClaude: boolean }
+): 'gemini' | 'openai' | 'claude' | 'demo' {
   if (settings.provider === 'demo') return 'demo';
-  if (settings.provider === 'gemini') {
-    if (settings.geminiApiKey.trim() || serverHealth.hasGemini) return 'gemini';
-  }
-  if (settings.provider === 'openai') {
-    if (settings.openaiApiKey.trim() || serverHealth.hasOpenAI) return 'openai';
-  }
-  // Auto-detect if user pasted either key
+  if (settings.provider === 'gemini' && (settings.geminiApiKey.trim() || serverHealth.hasGemini)) return 'gemini';
+  if (settings.provider === 'openai' && (settings.openaiApiKey.trim() || serverHealth.hasOpenAI)) return 'openai';
+  if (settings.provider === 'claude' && (settings.claudeApiKey.trim() || serverHealth.hasClaude)) return 'claude';
+  // Auto-detect if user pasted any key
   if (settings.geminiApiKey.trim() || serverHealth.hasGemini) return 'gemini';
   if (settings.openaiApiKey.trim() || serverHealth.hasOpenAI) return 'openai';
+  if (settings.claudeApiKey.trim() || serverHealth.hasClaude) return 'claude';
   return 'demo';
 }
 
 export async function requestTutorTurn(params: {
   settings: UserSettings;
-  serverHealth: { hasGemini: boolean; hasOpenAI: boolean };
+  serverHealth: { hasGemini: boolean; hasOpenAI: boolean; hasClaude: boolean };
   mode: LessonMode;
   language: LanguageCode;
   subject?: string;
@@ -94,8 +96,17 @@ export async function requestTutorTurn(params: {
   ];
 
   const apiKey =
-    provider === 'openai' ? params.settings.openaiApiKey.trim() : params.settings.geminiApiKey.trim();
-  const model = provider === 'openai' ? params.settings.openaiModel : params.settings.geminiModel;
+    provider === 'openai'
+      ? params.settings.openaiApiKey.trim()
+      : provider === 'claude'
+      ? params.settings.claudeApiKey.trim()
+      : params.settings.geminiApiKey.trim();
+  const model =
+    provider === 'openai'
+      ? params.settings.openaiModel
+      : provider === 'claude'
+      ? params.settings.claudeModel
+      : params.settings.geminiModel;
 
   const res = await fetch('/api/chat', {
     method: 'POST',
@@ -151,7 +162,7 @@ export async function requestTutorTurn(params: {
 
 export async function requestLessonRecap(params: {
   settings: UserSettings;
-  serverHealth: { hasGemini: boolean; hasOpenAI: boolean };
+  serverHealth: { hasGemini: boolean; hasOpenAI: boolean; hasClaude: boolean };
   lessonTitle: string;
   language: LanguageCode;
   pages: BoardPage[];
@@ -212,8 +223,17 @@ export async function requestLessonRecap(params: {
   }
 
   const apiKey =
-    provider === 'openai' ? params.settings.openaiApiKey.trim() : params.settings.geminiApiKey.trim();
-  const model = provider === 'openai' ? params.settings.openaiModel : params.settings.geminiModel;
+    provider === 'openai'
+      ? params.settings.openaiApiKey.trim()
+      : provider === 'claude'
+      ? params.settings.claudeApiKey.trim()
+      : params.settings.geminiApiKey.trim();
+  const model =
+    provider === 'openai'
+      ? params.settings.openaiModel
+      : provider === 'claude'
+      ? params.settings.claudeModel
+      : params.settings.geminiModel;
 
   const res = await fetch('/api/recap', {
     method: 'POST',

@@ -22,6 +22,12 @@ export const SettingsModal: React.FC = () => {
       badge: serverHealth.hasOpenAI ? 'Server key active' : undefined,
     },
     {
+      id: 'claude',
+      title: 'Anthropic Claude',
+      desc: 'Clear step-by-step explanations & nuanced tutoring.',
+      badge: serverHealth.hasClaude ? 'Server key active' : undefined,
+    },
+    {
       id: 'demo',
       title: 'Built-in Demo Mode',
       desc: 'Zero API key needed. Explore 7 interactive multi-subject lessons.',
@@ -157,6 +163,33 @@ export const SettingsModal: React.FC = () => {
                 />
                 Use OpenAI neural TTS instead of browser voice
               </label>
+            </div>
+          )}
+
+          {/* Claude config */}
+          {settings.provider === 'claude' && (
+            <div className="space-y-3 rounded-2xl bg-[#FAF9F5] p-4 border border-[#e6e2d8]">
+              <div>
+                <label className="text-xs font-bold text-slate-700 block mb-1">Anthropic API Key</label>
+                <input
+                  type="password"
+                  value={settings.claudeApiKey}
+                  onChange={(e) => updateSettings({ claudeApiKey: e.target.value })}
+                  placeholder={serverHealth.hasClaude ? 'Using server .env key (override optional)' : 'sk-ant-...'}
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-white border border-slate-300 text-sm outline-none focus:border-blue-600"
+                />
+              </div>
+              <div>
+                <label className="text-xs font-bold text-slate-700 block mb-1">Claude Model</label>
+                <select
+                  value={settings.claudeModel}
+                  onChange={(e) => updateSettings({ claudeModel: e.target.value })}
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-white border border-slate-300 text-sm outline-none focus:border-blue-600"
+                >
+                  <option value="claude-3-5-sonnet-20241022">claude-3-5-sonnet (Recommended)</option>
+                  <option value="claude-3-5-haiku-20241022">claude-3-5-haiku (Fast)</option>
+                </select>
+              </div>
             </div>
           )}
 

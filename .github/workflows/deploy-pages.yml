@@ -1,4 +1,4 @@
-name: Deploy Ahaboard to GitHub Pages
+name: Deploy Chalkmind to GitHub Pages
 
 on:
   push:

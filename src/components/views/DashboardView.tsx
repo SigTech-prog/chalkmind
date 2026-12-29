@@ -183,7 +183,7 @@ export const DashboardView: React.FC<Props> = ({ onStartLesson }) => {
               <path d="M9 24 C 13 11, 18 11, 22 20 S 27 14, 28 11" fill="none" stroke="#60A5FA" strokeWidth="2.8" strokeLinecap="round" />
               <circle cx="24" cy="24" r="3" fill="#FBBF24" />
             </svg>
-            <span className="font-display text-lg font-semibold">ahaboard</span>
+            <span className="font-display text-lg font-semibold">chalkmind</span>
           </button>
           <button type="button" onClick={() => setSidebarOpen(false)} className="lg:hidden p-1.5 rounded-lg hover:bg-slate-100 cursor-pointer">
             <X className="w-4 h-4" />
@@ -321,7 +321,7 @@ export const DashboardView: React.FC<Props> = ({ onStartLesson }) => {
             <div className="flex items-center justify-between text-xs font-bold mb-1">
               <span className="inline-flex items-center gap-1.5">
                 {quota.plan === 'plus' ? <Crown className="w-3.5 h-3.5 text-amber-500" /> : <Clock className="w-3.5 h-3.5 text-blue-600" />}
-                {quota.plan === 'plus' ? 'Ahaboard Plus' : quota.trialRemainingSec > 0 ? 'Free Trial' : 'Daily Free Tier'}
+                {quota.plan === 'plus' ? 'Chalkmind Plus' : quota.trialRemainingSec > 0 ? 'Free Trial' : 'Daily Free Tier'}
               </span>
               <span className="text-[11px] text-slate-500">
                 {quota.plan === 'plus' ? 'Unlimited' : quota.trialRemainingSec > 0 ? `${trialMins}m left` : `${2 - quota.dailyLessonsUsed}/2 today`}

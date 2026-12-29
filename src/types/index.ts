@@ -289,7 +289,7 @@ export interface LessonSession {
   lastPlayedBeat?: string;
 }
 
-export type AIProvider = 'gemini' | 'openai' | 'demo';
+export type AIProvider = 'gemini' | 'openai' | 'claude' | 'demo';
 
 export interface UserSettings {
   provider: AIProvider;
@@ -297,6 +297,8 @@ export interface UserSettings {
   geminiModel: string;
   openaiApiKey: string;
   openaiModel: string;
+  claudeApiKey: string;
+  claudeModel: string;
   voiceEnabled: boolean;
   useOpenAITts: boolean;
   openaiVoice: string;

@@ -17,10 +17,30 @@ const BoardImageCard: React.FC<{ element: ImageElement; isDark: boolean }> = ({ 
     if (element.src || !element.prompt) return;
     const hasOpenAI = Boolean(settings.openaiApiKey.trim() || serverHealth.hasOpenAI);
     const hasGemini = Boolean(settings.geminiApiKey.trim() || serverHealth.hasGemini);
-    if (!hasOpenAI && !hasGemini) return;
 
     let cancelled = false;
     setLoading(true);
+
+    const fallbackToWikimedia = () =>
+      fetch(`/api/search-image?q=${encodeURIComponent(element.title || element.prompt || '')}`)
+        .then((r) => r.json())
+        .then((json) => {
+          if (!cancelled && json.ok && json.src) setGeneratedSrc(json.src);
+          else if (!cancelled) setGenError('No matching educational diagram found.');
+        })
+        .catch(() => {
+          if (!cancelled) setGenError('Add an OpenAI/Gemini key in Settings to generate custom illustrations.');
+        });
+
+    if (!hasOpenAI && !hasGemini) {
+      fallbackToWikimedia().finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+      return () => {
+        cancelled = true;
+      };
+    }
+
     fetch('/api/generate-image', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -34,11 +54,9 @@ const BoardImageCard: React.FC<{ element: ImageElement; isDark: boolean }> = ({ 
       .then((r) => r.json())
       .then((json) => {
         if (!cancelled && json.ok && json.src) setGeneratedSrc(json.src);
-        else if (!cancelled && json.error) setGenError(json.error);
+        else return fallbackToWikimedia();
       })
-      .catch(() => {
-        if (!cancelled) setGenError('Could not render AI image illustration.');
-      })
+      .catch(() => fallbackToWikimedia())
       .finally(() => {
         if (!cancelled) setLoading(false);
       });
@@ -150,7 +168,7 @@ export const BoardElementCard: React.FC<Props> = ({ element, isDark, isHighlight
   if (element.type === 'title') {
     const accent = element.accent || 'blue';
     return (
-      <div className={`${wrapClass} pt-1 pb-2`}>
+      <div data-element-id={element.id} className={`${wrapClass} pt-1 pb-2`}>
         {askButton}
         <h2
           className={`font-display text-2xl sm:text-3xl font-semibold tracking-tight ${
@@ -166,7 +184,7 @@ export const BoardElementCard: React.FC<Props> = ({ element, isDark, isHighlight
 
   if (element.type === 'text') {
     return (
-      <div className={wrapClass}>
+      <div data-element-id={element.id} className={wrapClass}>
         {askButton}
         <p
           className={`${
@@ -186,6 +204,7 @@ export const BoardElementCard: React.FC<Props> = ({ element, isDark, isHighlight
   if (element.type === 'equation') {
     return (
       <div
+        data-element-id={element.id}
         className={`${wrapClass} px-5 py-4 border overflow-x-auto ${
           element.highlight
             ? isDark
@@ -222,6 +241,7 @@ export const BoardElementCard: React.FC<Props> = ({ element, isDark, isHighlight
 
     return (
       <div
+        data-element-id={element.id}
         className={`${wrapClass} flex items-start gap-3.5 p-4 border ${
           isDark ? 'bg-slate-900/80 border-slate-700' : 'bg-white border-[#e6e2d8] shadow-xs'
         }`}
@@ -286,7 +306,7 @@ export const BoardElementCard: React.FC<Props> = ({ element, isDark, isHighlight
     }[tone];
 
     return (
-      <div className={`${wrapClass} relative overflow-hidden border p-4 pl-5 ${styles.box}`}>
+      <div data-element-id={element.id} className={`${wrapClass} relative overflow-hidden border p-4 pl-5 ${styles.box}`}>
         {askButton}
         <div className={`absolute left-0 top-0 bottom-0 w-1.5 ${styles.bar}`} />
         <div className="flex items-center gap-2 mb-1">
@@ -303,6 +323,7 @@ export const BoardElementCard: React.FC<Props> = ({ element, isDark, isHighlight
   if (element.type === 'table') {
     return (
       <div
+        data-element-id={element.id}
         className={`${wrapClass} border overflow-hidden shadow-xs ${
           isDark ? 'bg-slate-900/90 border-slate-700' : 'bg-white border-[#e6e2d8]'
         }`}
@@ -346,7 +367,7 @@ export const BoardElementCard: React.FC<Props> = ({ element, isDark, isHighlight
 
   if (element.type === 'graph') {
     return (
-      <div className={wrapClass}>
+      <div data-element-id={element.id} className={wrapClass}>
         {askButton}
         <ComputedGraph element={element} isDark={isDark} />
       </div>
@@ -355,7 +376,7 @@ export const BoardElementCard: React.FC<Props> = ({ element, isDark, isHighlight
 
   if (element.type === 'diagram') {
     return (
-      <div className={wrapClass}>
+      <div data-element-id={element.id} className={wrapClass}>
         {askButton}
         <ComputedDiagram element={element} isDark={isDark} />
       </div>
@@ -364,7 +385,7 @@ export const BoardElementCard: React.FC<Props> = ({ element, isDark, isHighlight
 
   if (element.type === 'image') {
     return (
-      <div className={wrapClass}>
+      <div data-element-id={element.id} className={wrapClass}>
         {askButton}
         <BoardImageCard element={element} isDark={isDark} />
       </div>

@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   ArrowLeft,
+  Camera,
   CheckCircle2,
   ChevronRight,
   Clock,
@@ -13,6 +14,7 @@ import {
   MessageSquare,
   Mic,
   MicOff,
+  Paperclip,
   Pause,
   Play,
   Send,
@@ -34,9 +36,11 @@ import {
   type SpeechRecognitionHandle,
 } from '../../lib/speech';
 import { exportBoardAsPng, exportLessonAsMarkdown, exportLessonAsOfflineHtml } from '../../lib/exporters';
+import { processUploadedFile } from '../../lib/fileParser';
+import { CameraModal } from '../modals/CameraModal';
 import { WhiteboardCanvas } from '../whiteboard/WhiteboardCanvas';
 import { MixedText } from '../whiteboard/MathText';
-import type { BoardElement, CheckQuestion, LanguageCode, LessonMode, TutorBeat } from '../../types';
+import type { AttachmentItem, BoardElement, CheckQuestion, LanguageCode, LessonMode, TutorBeat } from '../../types';
 
 interface Props {
   pendingStart?: {
@@ -81,6 +85,8 @@ export const LessonStudioView: React.FC<Props> = ({ pendingStart, onConsumePendi
   const chatEndRef = useRef<HTMLDivElement | null>(null);
   const recognitionRef = useRef<SpeechRecognitionHandle | null>(null);
   const inputRef = useRef<HTMLInputElement | null>(null);
+  const midFileRef = useRef<HTMLInputElement | null>(null);
+  const [cameraOpen, setCameraOpen] = useState(false);
 
   // Playback engine state
   const [beatQueue, setBeatQueue] = useState<TutorBeat[]>([]);
@@ -482,6 +488,35 @@ export const LessonStudioView: React.FC<Props> = ({ pendingStart, onConsumePendi
     showToast('Downloaded Offline HTML bundle!');
   };
 
+  const handleMidLessonFiles = async (files: FileList | null) => {
+    if (!files?.length || !lesson) return;
+    try {
+      const processed: AttachmentItem[] = [];
+      for (const f of Array.from(files).slice(0, 3)) {
+        processed.push(await processUploadedFile(f));
+      }
+      updateActiveLesson((l) => ({ ...l, attachments: [...l.attachments, ...processed] }));
+      showToast(`Attached ${processed[0].name}`);
+      if (!inputText.trim()) {
+        setInputText(
+          processed[0].kind === 'image'
+            ? `Look at the photo "${processed[0].name}" I just uploaded and explain it step by step`
+            : `Use "${processed[0].name}" to explain the next step`
+        );
+      }
+      inputRef.current?.focus();
+    } catch (err: any) {
+      setErrorMsg(err?.message || 'Could not attach file.');
+    }
+  };
+
+  const handleMidLessonCapture = (item: AttachmentItem) => {
+    updateActiveLesson((l) => ({ ...l, attachments: [...l.attachments, item] }));
+    showToast('Photo attached to lesson!');
+    setInputText('Look at this photo I just snapped and help me solve it step by step');
+    inputRef.current?.focus();
+  };
+
   const handleExportMd = () => {
     setExportOpen(false);
     if (!lesson) return;
@@ -692,7 +727,7 @@ export const LessonStudioView: React.FC<Props> = ({ pendingStart, onConsumePendi
                 <Crown className="w-10 h-10 text-amber-500 mx-auto" />
                 <h3 className="font-display text-2xl font-semibold">10-minute free lesson reached</h3>
                 <p className="text-sm text-slate-600">
-                  Switch to Ahaboard Plus (free demo toggle) for unlimited lesson time and HD exports.
+                  Switch to Chalkmind Plus (free demo toggle) for unlimited lesson time and HD exports.
                 </p>
                 <div className="flex justify-center gap-2">
                   <button
@@ -729,12 +764,12 @@ export const LessonStudioView: React.FC<Props> = ({ pendingStart, onConsumePendi
                   <span className="absolute inset-0 rounded-full bg-blue-500/40 animate-pulse-ring" />
                 )}
                 <div className="relative w-9 h-9 rounded-full bg-slate-900 text-white flex items-center justify-center font-display font-bold text-sm">
-                  A
+                  C
                 </div>
               </div>
               <div>
                 <div className="text-xs font-bold text-slate-900 flex items-center gap-1.5">
-                  Ahaboard Tutor
+                  Chalkmind Tutor
                   {lesson.isDemo && (
                     <span className="text-[9px] uppercase px-1.5 py-0.5 rounded bg-amber-100 text-amber-800">Demo</span>
                   )}
@@ -978,6 +1013,29 @@ export const LessonStudioView: React.FC<Props> = ({ pendingStart, onConsumePendi
               }}
               className="flex items-center gap-1.5"
             >
+              <input
+                ref={midFileRef}
+                type="file"
+                accept="image/*,application/pdf,.txt,.md,.csv"
+                className="hidden"
+                onChange={(e) => handleMidLessonFiles(e.target.files)}
+              />
+              <button
+                type="button"
+                onClick={() => setCameraOpen(true)}
+                className="p-2 rounded-xl bg-[#F5F3EC] text-slate-600 hover:bg-slate-200 shrink-0 cursor-pointer"
+                title="Snap a photo mid-lesson"
+              >
+                <Camera className="w-4 h-4" />
+              </button>
+              <button
+                type="button"
+                onClick={() => midFileRef.current?.click()}
+                className="p-2 rounded-xl bg-[#F5F3EC] text-slate-600 hover:bg-slate-200 shrink-0 cursor-pointer"
+                title="Attach image or PDF mid-lesson"
+              >
+                <Paperclip className="w-4 h-4" />
+              </button>
               <button
                 type="button"
                 onClick={toggleMic}
@@ -1017,6 +1075,12 @@ export const LessonStudioView: React.FC<Props> = ({ pendingStart, onConsumePendi
           ✓ {exportToast}
         </div>
       )}
+
+      <CameraModal
+        open={cameraOpen}
+        onClose={() => setCameraOpen(false)}
+        onCapture={handleMidLessonCapture}
+      />
     </div>
   );
 };

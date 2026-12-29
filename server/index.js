@@ -173,11 +173,64 @@ async function callOpenAI({ apiKey, model, systemPrompt, messages, attachments, 
   return extractJsonObject(text);
 }
 
+async function callClaude({ apiKey, model, systemPrompt, messages, attachments, maxTokens = 4096 }) {
+  const chosenModel = model || 'claude-3-5-sonnet-20241022';
+  const apiMessages = messages.map((msg, idx) => {
+    const isLastUser = idx === messages.length - 1 && msg.role === 'user';
+    if (isLastUser && attachments && attachments.length > 0) {
+      const content = [{ type: 'text', text: msg.content }];
+      for (const att of attachments) {
+        if (att.dataUrl && att.type?.startsWith('image/')) {
+          const match = att.dataUrl.match(/^data:([^;]+);base64,(.+)$/);
+          if (match) {
+            content.push({
+              type: 'image',
+              source: { type: 'base64', media_type: match[1], data: match[2] },
+            });
+          }
+        } else if (att.extractedText) {
+          content.push({
+            type: 'text',
+            text: `\n\n[Attached file: ${att.name}]\n${att.extractedText.slice(0, 14000)}`,
+          });
+        }
+      }
+      return { role: 'user', content };
+    }
+    return { role: msg.role === 'assistant' ? 'assistant' : 'user', content: msg.content };
+  });
+
+  const response = await fetch('https://api.anthropic.com/v1/messages', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'x-api-key': apiKey,
+      'anthropic-version': '2023-06-01',
+    },
+    body: JSON.stringify({
+      model: chosenModel,
+      max_tokens: maxTokens,
+      system: systemPrompt,
+      messages: apiMessages,
+    }),
+  });
+
+  if (!response.ok) {
+    const errText = await response.text();
+    throw new Error(`Claude API error (${response.status}): ${errText.slice(0, 300)}`);
+  }
+
+  const data = await response.json();
+  const text = (data?.content || []).map((b) => b.text || '').join('');
+  return extractJsonObject(text);
+}
+
 app.get('/api/health', (_req, res) => {
   res.json({
     ok: true,
     hasGemini: Boolean(process.env.GEMINI_API_KEY),
     hasOpenAI: Boolean(process.env.OPENAI_API_KEY),
+    hasClaude: Boolean(process.env.ANTHROPIC_API_KEY),
   });
 });
 
@@ -200,11 +253,16 @@ app.post('/api/chat', async (req, res) => {
 
     const apiKey =
       (clientKey && String(clientKey).trim()) ||
-      (provider === 'openai' ? process.env.OPENAI_API_KEY : process.env.GEMINI_API_KEY);
+      (provider === 'openai'
+        ? process.env.OPENAI_API_KEY
+        : provider === 'claude'
+        ? process.env.ANTHROPIC_API_KEY
+        : process.env.GEMINI_API_KEY);
 
     if (!apiKey) {
+      const label = provider === 'openai' ? 'OpenAI' : provider === 'claude' ? 'Anthropic Claude' : 'Gemini';
       return res.status(400).json({
-        error: `No ${provider === 'openai' ? 'OpenAI' : 'Gemini'} API key configured. Add one in Settings or use built-in Demo Mode.`,
+        error: `No ${label} API key configured. Add one in Settings or use built-in Demo Mode.`,
         code: 'NO_API_KEY',
       });
     }
@@ -226,6 +284,8 @@ app.post('/api/chat', async (req, res) => {
     const result =
       provider === 'openai'
         ? await callOpenAI({ apiKey, model, systemPrompt, messages, attachments })
+        : provider === 'claude'
+        ? await callClaude({ apiKey, model, systemPrompt, messages, attachments })
         : await callGemini({ apiKey, model, systemPrompt, messages, attachments });
 
     res.json({ ok: true, provider, data: result });
@@ -249,7 +309,11 @@ app.post('/api/recap', async (req, res) => {
 
     const apiKey =
       (clientKey && String(clientKey).trim()) ||
-      (provider === 'openai' ? process.env.OPENAI_API_KEY : process.env.GEMINI_API_KEY);
+      (provider === 'openai'
+        ? process.env.OPENAI_API_KEY
+        : provider === 'claude'
+        ? process.env.ANTHROPIC_API_KEY
+        : process.env.GEMINI_API_KEY);
 
     if (!apiKey) {
       return res.status(400).json({ error: 'No API key configured', code: 'NO_API_KEY' });
@@ -266,6 +330,8 @@ app.post('/api/recap', async (req, res) => {
     const result =
       provider === 'openai'
         ? await callOpenAI({ apiKey, model, systemPrompt, messages, maxTokens: 2500 })
+        : provider === 'claude'
+        ? await callClaude({ apiKey, model, systemPrompt, messages, maxTokens: 2500 })
         : await callGemini({ apiKey, model, systemPrompt, messages, maxTokens: 2500 });
 
     res.json({ ok: true, data: result });
@@ -309,7 +375,7 @@ app.post('/api/fetch-url', async (req, res) => {
     const response = await fetch(parsed.toString(), {
       signal: controller.signal,
       headers: {
-        'User-Agent': 'AhaboardStudyBot/1.0 (+educational-reader)',
+        'User-Agent': 'ChalkmindStudyBot/1.0 (+educational-reader)',
         Accept: 'text/html,text/plain;q=0.9',
       },
     });
@@ -344,6 +410,36 @@ app.post('/api/fetch-url', async (req, res) => {
     res.json({ ok: true, title, text: clean, url: parsed.toString() });
   } catch (err) {
     res.status(400).json({ error: err?.name === 'AbortError' ? 'Request timed out' : err?.message || 'Failed to fetch URL' });
+  }
+});
+
+// Free educational image/diagram lookup via Wikimedia Commons (no API key needed!)
+app.get('/api/search-image', async (req, res) => {
+  try {
+    const q = String(req.query.q || '').trim();
+    if (!q) return res.status(400).json({ error: 'q query is required' });
+    const searchUrl = `https://commons.wikimedia.org/w/api.php?action=query&generator=search&gsrsearch=${encodeURIComponent(q + ' diagram')}&gsrnamespace=6&gsrlimit=5&prop=imageinfo&iiprop=url|mime|extmetadata&iiurlwidth=1024&format=json&origin=*`;
+    const resp = await fetch(searchUrl, {
+      headers: { 'User-Agent': 'ChalkmindTutor/1.0 (+educational-whiteboard)' },
+    });
+    if (!resp.ok) return res.status(502).json({ error: 'Image lookup failed' });
+    const data = await resp.json();
+    const pages = Object.values(data?.query?.pages || {});
+    for (const p of pages) {
+      const info = p?.imageinfo?.[0];
+      if (!info) continue;
+      if (/^image\/(png|jpeg|svg\+xml|webp)$/.test(info.mime || '')) {
+        return res.json({
+          ok: true,
+          src: info.thumburl || info.url,
+          title: p.title?.replace(/^File:/, '') || q,
+          source: 'Wikimedia Commons',
+        });
+      }
+    }
+    return res.status(404).json({ error: 'No matching educational image found' });
+  } catch (err) {
+    res.status(500).json({ error: err?.message || 'Image search error' });
   }
 });
 
@@ -457,5 +553,5 @@ if (fs.existsSync(distDir)) {
 }
 
 app.listen(PORT, () => {
-  console.log(`Ahaboard API server listening on http://localhost:${PORT}`);
+  console.log(`Chalkmind API server listening on http://localhost:${PORT}`);
 });

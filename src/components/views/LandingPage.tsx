@@ -54,7 +54,7 @@ export const LandingPage: React.FC<{ onLaunchDemo: (demo: DemoLessonTemplate) =>
               <path d="M9 24 C 13 11, 18 11, 22 20 S 27 14, 28 11" fill="none" stroke="#60A5FA" strokeWidth="2.8" strokeLinecap="round" />
               <circle cx="24" cy="24" r="3" fill="#FBBF24" />
             </svg>
-            <span className="font-display text-xl font-semibold tracking-tight">ahaboard</span>
+            <span className="font-display text-xl font-semibold tracking-tight">chalkmind</span>
           </button>
 
           <nav className="hidden md:flex items-center gap-7 text-sm font-semibold text-slate-600">
@@ -98,7 +98,7 @@ export const LandingPage: React.FC<{ onLaunchDemo: (demo: DemoLessonTemplate) =>
             </h1>
 
             <p className="text-base sm:text-lg text-slate-600 leading-relaxed max-w-xl">
-              Ahaboard talks through tough problems out loud while drawing mathematically computed graphs, force diagrams, and step-by-step derivations right on your whiteboard. Raise your hand and interrupt anytime.
+              Chalkmind talks through tough problems out loud while drawing mathematically computed graphs, force diagrams, and step-by-step derivations right on your whiteboard. Raise your hand and interrupt anytime.
             </p>
 
             <div className="flex flex-wrap items-center gap-3 pt-2">
@@ -477,7 +477,7 @@ export const LandingPage: React.FC<{ onLaunchDemo: (demo: DemoLessonTemplate) =>
       </section>
 
       <footer className="py-8 border-t border-[#e8e4da] text-center text-xs text-slate-500">
-        Ahaboard — Rebuilt from scratch with live whiteboard visuals, computed graphs, KaTeX, voice &amp; 10-language tutoring.
+        Chalkmind — Interactive AI whiteboard tutor with computed graphs, KaTeX, live diagrams, voice &amp; 10-language support.
       </footer>
     </div>
   );

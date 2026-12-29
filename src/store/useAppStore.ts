@@ -39,6 +39,8 @@ const DEFAULT_SETTINGS: UserSettings = {
   geminiModel: 'gemini-2.5-flash',
   openaiApiKey: '',
   openaiModel: 'gpt-4o-mini',
+  claudeApiKey: '',
+  claudeModel: 'claude-3-5-sonnet-20241022',
   voiceEnabled: true,
   useOpenAITts: false,
   openaiVoice: 'alloy',
@@ -70,7 +72,7 @@ interface AppState {
   activeLessonId: string | null;
   settings: UserSettings;
   quota: QuotaState;
-  serverHealth: { hasGemini: boolean; hasOpenAI: boolean };
+  serverHealth: { hasGemini: boolean; hasOpenAI: boolean; hasClaude: boolean };
 
   // UI & modals
   sidebarOpen: boolean;
@@ -90,7 +92,7 @@ interface AppState {
 
   // Actions
   setView: (view: AppView) => void;
-  setServerHealth: (health: { hasGemini: boolean; hasOpenAI: boolean }) => void;
+  setServerHealth: (health: { hasGemini: boolean; hasOpenAI: boolean; hasClaude: boolean }) => void;
   setSidebarOpen: (open: boolean) => void;
   setSettingsOpen: (open: boolean) => void;
   setPricingOpen: (open: boolean) => void;
@@ -157,7 +159,7 @@ export const useAppStore = create<AppState>()(
       activeLessonId: null,
       settings: DEFAULT_SETTINGS,
       quota: DEFAULT_QUOTA,
-      serverHealth: { hasGemini: false, hasOpenAI: false },
+      serverHealth: { hasGemini: false, hasOpenAI: false, hasClaude: false },
 
       sidebarOpen: true,
       settingsOpen: false,
@@ -489,7 +491,7 @@ export const useAppStore = create<AppState>()(
       },
     }),
     {
-      name: 'ahaboard-store-v1',
+      name: 'chalkmind-store-v1',
       partialize: (s) => ({
         courses: s.courses,
         lessons: s.lessons,

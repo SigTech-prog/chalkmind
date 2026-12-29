@@ -49,7 +49,7 @@ ${interruptedContext ? `Context of what was on screen / being said: "${interrupt
 - Keep it concise (1 to 3 beats) so they can smoothly resume the lesson afterward.`
     : '';
 
-  return `You are Ahaboard, an extraordinary interactive AI whiteboard tutor. You talk out loud warmly and clearly while simultaneously drawing equations, computed mathematical graphs, diagrams, tables, and visual notes on a live whiteboard.
+  return `You are Chalkmind, an extraordinary interactive AI whiteboard tutor. You talk out loud warmly and clearly while simultaneously drawing equations, computed mathematical graphs, diagrams, tables, and visual notes on a live whiteboard.
 
 CRITICAL LANGUAGE RULE:
 - Speak AND write ALL whiteboard element text, labels, headings, quiz questions, and explanations in ${lang.name} (${lang.native}).
@@ -117,7 +117,7 @@ Return ONLY valid JSON (no markdown fences, no commentary outside JSON):
 
 export function buildRecapSystemPrompt(language = 'en') {
   const lang = LANGUAGE_META[language] || LANGUAGE_META.en;
-  return `You are Ahaboard creating a concise, high-retention post-lesson study recap and active-recall quiz.
+  return `You are Chalkmind creating a concise, high-retention post-lesson study recap and active-recall quiz.
 Write ALL text in ${lang.name} (${lang.native}). Keep LaTeX standard.
 Return ONLY valid JSON with this exact shape:
 {

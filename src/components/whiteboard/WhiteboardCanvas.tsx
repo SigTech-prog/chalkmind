@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   ArrowRight,
   Circle,
@@ -80,6 +80,22 @@ export const WhiteboardCanvas: React.FC<Props> = ({
   const isDark = settings.boardTheme === 'dark';
   const scrollRef = useRef<HTMLDivElement | null>(null);
   const prevCountRef = useRef(page.elements.length);
+  const [pointerPos, setPointerPos] = useState<{ x: number; y: number } | null>(null);
+
+  // Move the animated tutor pen pointer smoothly to whichever element is active
+  useEffect(() => {
+    if (!highlightedElementId || !exportRef.current) {
+      setPointerPos(null);
+      return;
+    }
+    const target = exportRef.current.querySelector(`[data-element-id="${highlightedElementId}"]`) as HTMLElement | null;
+    if (!target) return;
+    const containerRect = exportRef.current.getBoundingClientRect();
+    const targetRect = target.getBoundingClientRect();
+    const x = Math.max(24, (targetRect.left - containerRect.left) / zoom + Math.min(targetRect.width / zoom - 32, 48));
+    const y = Math.max(24, (targetRect.top - containerRect.top) / zoom + Math.min(42, targetRect.height / zoom / 2));
+    setPointerPos({ x, y });
+  }, [highlightedElementId, page.elements.length, zoom, exportRef]);
 
   // Auto-scroll smoothly when tutor draws a new element
   useEffect(() => {
@@ -301,6 +317,25 @@ export const WhiteboardCanvas: React.FC<Props> = ({
             transformOrigin: 'top center',
           }}
         >
+          {/* Live Animated Tutor Pen Pointer */}
+          {pointerPos && (
+            <div
+              data-export-ignore="true"
+              className="pointer-events-none absolute z-30 transition-all duration-500 ease-out"
+              style={{ left: pointerPos.x, top: pointerPos.y }}
+            >
+              <span className="absolute -inset-3 rounded-full bg-amber-400/35 animate-ping" />
+              <div className="relative flex items-center gap-1.5 -translate-x-1 -translate-y-1">
+                <div className="w-5 h-5 rounded-full bg-blue-600 border-2 border-white shadow-lg flex items-center justify-center">
+                  <PenLine className="w-2.5 h-2.5 text-white" />
+                </div>
+                <span className="px-2 py-0.5 rounded-full bg-slate-900 text-white text-[10px] font-bold shadow-md whitespace-nowrap">
+                  Tutor
+                </span>
+              </div>
+            </div>
+          )}
+
           {/* Freehand Annotation Layer */}
           <AnnotationLayer
             annotations={page.annotations}
@@ -352,7 +387,7 @@ export const WhiteboardCanvas: React.FC<Props> = ({
                   <span className="w-2 h-2 rounded-full bg-amber-500 animate-bounce" style={{ animationDelay: '150ms' }} />
                   <span className="w-2 h-2 rounded-full bg-emerald-500 animate-bounce" style={{ animationDelay: '300ms' }} />
                 </div>
-                <span className="text-sm font-medium">Ahaboard is sketching the next step…</span>
+                <span className="text-sm font-medium">Chalkmind is sketching the next step…</span>
               </div>
             )}
           </div>

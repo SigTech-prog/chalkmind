@@ -15,11 +15,11 @@ function triggerDownload(filename: string, content: string | Blob, mime = 'text/
 }
 
 function safeSlug(title: string): string {
-  return (title || 'ahaboard-lesson')
+  return (title || 'chalkmind-lesson')
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-|-$/g, '')
-    .slice(0, 48) || 'ahaboard-lesson';
+    .slice(0, 48) || 'chalkmind-lesson';
 }
 
 export async function exportBoardAsPng(node: HTMLElement, title: string, isDark: boolean) {
@@ -75,7 +75,7 @@ export function exportLessonAsOfflineHtml(session: LessonSession) {
     .map(
       (m) => `
       <div class="msg ${m.role}">
-        <div class="msg-role">${m.role === 'assistant' ? 'Ahaboard Tutor' : 'Student'}${m.isInterrupt ? ' · Raised Hand' : ''}</div>
+        <div class="msg-role">${m.role === 'assistant' ? 'Chalkmind Tutor' : 'Student'}${m.isInterrupt ? ' · Raised Hand' : ''}</div>
         <div>${renderMixedTextToHtml(m.content)}</div>
       </div>`
     )
@@ -120,7 +120,7 @@ export function exportLessonAsOfflineHtml(session: LessonSession) {
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width,initial-scale=1" />
-<title>${escapeHtml(session.title)} — Ahaboard Offline Export</title>
+<title>${escapeHtml(session.title)} — Chalkmind Offline Export</title>
 <style>
   body{font-family:system-ui,-apple-system,sans-serif;background:#FAF9F5;color:#171923;max-width:900px;margin:0 auto;padding:32px 20px;line-height:1.6}
   header{border-bottom:2px solid #e5e2d8;padding-bottom:16px;margin-bottom:28px}
@@ -161,7 +161,7 @@ export function exportLessonAsOfflineHtml(session: LessonSession) {
     <h2>Lesson Transcript</h2>
     ${transcriptHtml}
   </section>
-  <footer>Exported from Ahaboard — Offline Study Bundle</footer>
+  <footer>Exported from Chalkmind — Offline Study Bundle</footer>
 </body>
 </html>`;
 
