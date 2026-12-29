@@ -1,0 +1,166 @@
+@import "tailwindcss";
+@import "katex/dist/katex.min.css";
+
+@theme {
+  --font-display: "Fraunces", Georgia, serif;
+  --font-sans: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+  --font-hand: "Caveat", cursive;
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    scroll-behavior: smooth;
+  }
+
+  body {
+    background-color: #faf9f5;
+    color: #171923;
+  }
+}
+
+/* Whiteboard dot, grid, and ruled backgrounds */
+.board-bg-dots {
+  background-image: radial-gradient(#d5d1c6 1.15px, transparent 1.15px);
+  background-size: 24px 24px;
+}
+
+.board-bg-dots-dark {
+  background-image: radial-gradient(rgba(148, 163, 184, 0.25) 1.15px, transparent 1.15px);
+  background-size: 24px 24px;
+}
+
+.board-bg-grid {
+  background-image:
+    linear-gradient(to right, rgba(160, 155, 142, 0.18) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(160, 155, 142, 0.18) 1px, transparent 1px);
+  background-size: 28px 28px;
+}
+
+.board-bg-grid-dark {
+  background-image:
+    linear-gradient(to right, rgba(148, 163, 184, 0.12) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(148, 163, 184, 0.12) 1px, transparent 1px);
+  background-size: 28px 28px;
+}
+
+.board-bg-ruled {
+  background-image: linear-gradient(to bottom, rgba(59, 130, 246, 0.14) 1px, transparent 1px);
+  background-size: 100% 34px;
+}
+
+.board-bg-ruled-dark {
+  background-image: linear-gradient(to bottom, rgba(148, 163, 184, 0.14) 1px, transparent 1px);
+  background-size: 100% 34px;
+}
+
+/* Live whiteboard entrance animations */
+@keyframes boardDrawIn {
+  0% {
+    opacity: 0;
+    transform: translateY(10px) scale(0.985);
+    filter: blur(2px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+    filter: blur(0);
+  }
+}
+
+@keyframes strokeReveal {
+  from {
+    stroke-dashoffset: 600;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes underlineSweep {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+@keyframes pulseRing {
+  0% {
+    transform: scale(0.92);
+    opacity: 0.7;
+  }
+  70% {
+    transform: scale(1.22);
+    opacity: 0;
+  }
+  100% {
+    transform: scale(1.22);
+    opacity: 0;
+  }
+}
+
+@keyframes waveBar {
+  0%, 100% {
+    transform: scaleY(0.35);
+  }
+  50% {
+    transform: scaleY(1);
+  }
+}
+
+.animate-board-in {
+  animation: boardDrawIn 0.48s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-stroke-reveal {
+  stroke-dasharray: 600;
+  animation: strokeReveal 0.9s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-underline-sweep {
+  transform-origin: left center;
+  animation: underlineSweep 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-pulse-ring {
+  animation: pulseRing 1.6s cubic-bezier(0.215, 0.61, 0.355, 1) infinite;
+}
+
+.font-display {
+  font-family: var(--font-display);
+}
+
+.font-hand {
+  font-family: var(--font-hand);
+}
+
+.font-mono-code {
+  font-family: var(--font-mono);
+}
+
+/* Nice subtle scrollbars */
+::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(100, 116, 139, 0.25);
+  border-radius: 999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(100, 116, 139, 0.45);
+}
+
+/* Keep KaTeX crisp inside dark boards */
+.dark-board .katex {
+  color: #f1f5f9;
+}
