@@ -13,17 +13,12 @@ import type {
   LanguageCode,
   LessonMode,
   LessonSession,
-  QuotaState,
   RecapData,
   UserSettings,
 } from '../types';
 
 function uid(prefix = 'id') {
   return `${prefix}_${Math.random().toString(36).slice(2, 9)}`;
-}
-
-function todayStr() {
-  return new Date().toISOString().slice(0, 10);
 }
 
 const DEFAULT_COURSES: CourseSpace[] = [
@@ -50,15 +45,6 @@ const DEFAULT_SETTINGS: UserSettings = {
   defaultLanguage: 'en',
 };
 
-const DEFAULT_QUOTA: QuotaState = {
-  plan: 'free',
-  billingCycle: 'quarterly',
-  trialRemainingSec: 1800, // 30-min free trial
-  dailyDate: todayStr(),
-  dailyLessonsUsed: 0,
-  currentLessonSec: 0,
-};
-
 interface UndoEntry {
   pageId: string;
   annotations: AnnotationItem[];
@@ -71,13 +57,11 @@ interface AppState {
   lessons: LessonSession[];
   activeLessonId: string | null;
   settings: UserSettings;
-  quota: QuotaState;
   serverHealth: { hasGemini: boolean; hasOpenAI: boolean; hasClaude: boolean };
 
   // UI & modals
   sidebarOpen: boolean;
   settingsOpen: boolean;
-  pricingOpen: boolean;
   mobilePanel: 'board' | 'chat';
 
   // Whiteboard interactive tools
@@ -95,7 +79,6 @@ interface AppState {
   setServerHealth: (health: { hasGemini: boolean; hasOpenAI: boolean; hasClaude: boolean }) => void;
   setSidebarOpen: (open: boolean) => void;
   setSettingsOpen: (open: boolean) => void;
-  setPricingOpen: (open: boolean) => void;
   setMobilePanel: (panel: 'board' | 'chat') => void;
   updateSettings: (patch: Partial<UserSettings>) => void;
 
@@ -141,12 +124,8 @@ interface AppState {
   setSelectedElementId: (id: string | null) => void;
   setHighlightedElementId: (id: string | null) => void;
 
-  // Quota
+  // Timer
   tickLessonTimer: () => void;
-  setPlan: (plan: 'free' | 'plus', cycle?: QuotaState['billingCycle']) => void;
-  resetQuotaDemo: () => void;
-  canStartFreeLesson: () => boolean;
-  isCurrentLessonTimeUp: () => boolean;
 }
 
 export const useAppStore = create<AppState>()(
@@ -158,12 +137,10 @@ export const useAppStore = create<AppState>()(
       lessons: [],
       activeLessonId: null,
       settings: DEFAULT_SETTINGS,
-      quota: DEFAULT_QUOTA,
       serverHealth: { hasGemini: false, hasOpenAI: false, hasClaude: false },
 
       sidebarOpen: true,
       settingsOpen: false,
-      pricingOpen: false,
       mobilePanel: 'board',
 
       tool: 'select',
@@ -179,7 +156,6 @@ export const useAppStore = create<AppState>()(
       setServerHealth: (serverHealth) => set({ serverHealth }),
       setSidebarOpen: (sidebarOpen) => set({ sidebarOpen }),
       setSettingsOpen: (settingsOpen) => set({ settingsOpen }),
-      setPricingOpen: (pricingOpen) => set({ pricingOpen }),
       setMobilePanel: (mobilePanel) => set({ mobilePanel }),
       updateSettings: (patch) => set((s) => ({ settings: { ...s.settings, ...patch } })),
 
@@ -223,12 +199,6 @@ export const useAppStore = create<AppState>()(
           isDemo,
         };
 
-        // Track daily allowance if trial exhausted and on free plan
-        const q = get().quota;
-        const today = todayStr();
-        const dailyUsed = q.dailyDate === today ? q.dailyLessonsUsed : 0;
-        const nextDailyUsed = q.plan === 'free' && q.trialRemainingSec <= 0 ? dailyUsed + 1 : dailyUsed;
-
         set((s) => ({
           lessons: [session, ...s.lessons],
           activeLessonId: session.id,
@@ -237,12 +207,6 @@ export const useAppStore = create<AppState>()(
           undoStack: [],
           redoStack: [],
           selectedElementId: null,
-          quota: {
-            ...s.quota,
-            dailyDate: today,
-            dailyLessonsUsed: nextDailyUsed,
-            currentLessonSec: 0,
-          },
         }));
         return session;
       },
@@ -445,49 +409,11 @@ export const useAppStore = create<AppState>()(
       setHighlightedElementId: (highlightedElementId) => set({ highlightedElementId }),
 
       tickLessonTimer: () => {
-        set((s) => {
-          const today = todayStr();
-          const dailyDate = s.quota.dailyDate === today ? today : today;
-          const dailyLessonsUsed = s.quota.dailyDate === today ? s.quota.dailyLessonsUsed : 0;
-          const trialRemainingSec =
-            s.quota.plan === 'free' && s.quota.trialRemainingSec > 0
-              ? s.quota.trialRemainingSec - 1
-              : s.quota.trialRemainingSec;
-          const currentLessonSec = s.quota.currentLessonSec + 1;
-          const lessons = s.lessons.map((l) =>
-            l.id === s.activeLessonId ? { ...l, durationSec: l.durationSec + 1 } : l
-          );
-          return {
-            lessons,
-            quota: { ...s.quota, dailyDate, dailyLessonsUsed, trialRemainingSec, currentLessonSec },
-          };
-        });
-      },
-
-      setPlan: (plan, cycle) =>
         set((s) => ({
-          quota: { ...s.quota, plan, billingCycle: cycle || s.quota.billingCycle },
-        })),
-
-      resetQuotaDemo: () =>
-        set({
-          quota: { ...DEFAULT_QUOTA, dailyDate: todayStr() },
-        }),
-
-      canStartFreeLesson: () => {
-        const q = get().quota;
-        if (q.plan === 'plus') return true;
-        if (q.trialRemainingSec > 0) return true;
-        const today = todayStr();
-        const used = q.dailyDate === today ? q.dailyLessonsUsed : 0;
-        return used < 2;
-      },
-
-      isCurrentLessonTimeUp: () => {
-        const q = get().quota;
-        if (q.plan === 'plus') return false;
-        if (q.trialRemainingSec > 0) return false;
-        return q.currentLessonSec >= 600;
+          lessons: s.lessons.map((l) =>
+            l.id === s.activeLessonId ? { ...l, durationSec: l.durationSec + 1 } : l
+          ),
+        }));
       },
     }),
     {
@@ -496,7 +422,6 @@ export const useAppStore = create<AppState>()(
         courses: s.courses,
         lessons: s.lessons,
         settings: s.settings,
-        quota: s.quota,
       }),
     }
   )

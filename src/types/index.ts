@@ -308,13 +308,4 @@ export interface UserSettings {
   defaultLanguage: LanguageCode;
 }
 
-export interface QuotaState {
-  plan: 'free' | 'plus';
-  billingCycle: 'weekly' | 'quarterly' | 'annual';
-  trialRemainingSec: number; // starts at 1800 (30 min)
-  dailyDate: string; // YYYY-MM-DD
-  dailyLessonsUsed: number; // max 2 per day after trial
-  currentLessonSec: number; // max 600s (10 min) per free lesson after trial
-}
-
 export type AppView = 'landing' | 'dashboard' | 'studio' | 'recap';

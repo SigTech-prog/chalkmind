@@ -15,7 +15,7 @@ import { MathBlock, MixedText } from '../whiteboard/MathText';
 import { exportLessonAsMarkdown, exportLessonAsOfflineHtml } from '../../lib/exporters';
 
 export const RecapView: React.FC = () => {
-  const { getActiveLesson, setView, setRecap, quota, setPricingOpen } = useAppStore();
+  const { getActiveLesson, setView, setRecap } = useAppStore();
   const lesson = getActiveLesson();
   const recap = lesson?.recap;
 
@@ -95,13 +95,7 @@ export const RecapView: React.FC = () => {
             </button>
             <button
               type="button"
-              onClick={() => {
-                if (quota.plan !== 'plus') {
-                  setPricingOpen(true);
-                  return;
-                }
-                exportLessonAsOfflineHtml(lesson);
-              }}
+              onClick={() => exportLessonAsOfflineHtml(lesson)}
               className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-slate-900 text-white text-xs font-bold hover:bg-blue-600 cursor-pointer"
             >
               <FileCode2 className="w-3.5 h-3.5" />

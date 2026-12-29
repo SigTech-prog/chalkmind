@@ -3,8 +3,6 @@ import {
   ArrowRight,
   BookOpen,
   Camera,
-  Clock,
-  Crown,
   FileText,
   FolderPlus,
   Image as ImageIcon,
@@ -54,20 +52,17 @@ export const DashboardView: React.FC<Props> = ({ onStartLesson }) => {
     selectedCourseId,
     lessons,
     settings,
-    quota,
     serverHealth,
     sidebarOpen,
     setSidebarOpen,
     setView,
     setSettingsOpen,
-    setPricingOpen,
     selectCourse,
     addCourse,
     deleteCourse,
     openLesson,
     deleteLesson,
     updateSettings,
-    canStartFreeLesson,
   } = useAppStore();
 
   const [prompt, setPrompt] = useState('');
@@ -129,10 +124,6 @@ export const DashboardView: React.FC<Props> = ({ onStartLesson }) => {
   const handleSubmit = (e?: React.FormEvent) => {
     e?.preventDefault();
     if (!prompt.trim() && attachments.length === 0) return;
-    if (!canStartFreeLesson()) {
-      setPricingOpen(true);
-      return;
-    }
     const text =
       prompt.trim() ||
       (attachments[0]?.kind === 'image'
@@ -157,7 +148,6 @@ export const DashboardView: React.FC<Props> = ({ onStartLesson }) => {
   };
 
   const activeCourse = courses.find((c) => c.id === selectedCourseId);
-  const trialMins = Math.ceil(quota.trialRemainingSec / 60);
 
   return (
     <div className="min-h-screen flex bg-[#FAF9F5] text-[#171923]">
@@ -315,37 +305,8 @@ export const DashboardView: React.FC<Props> = ({ onStartLesson }) => {
           )}
         </div>
 
-        {/* Plan / Quota Footer */}
-        <div className="p-3 border-t border-[#f0ece1] space-y-2">
-          <div className="rounded-2xl bg-[#FAF9F5] border border-[#e6e2d8] p-3">
-            <div className="flex items-center justify-between text-xs font-bold mb-1">
-              <span className="inline-flex items-center gap-1.5">
-                {quota.plan === 'plus' ? <Crown className="w-3.5 h-3.5 text-amber-500" /> : <Clock className="w-3.5 h-3.5 text-blue-600" />}
-                {quota.plan === 'plus' ? 'Chalkmind Plus' : quota.trialRemainingSec > 0 ? 'Free Trial' : 'Daily Free Tier'}
-              </span>
-              <span className="text-[11px] text-slate-500">
-                {quota.plan === 'plus' ? 'Unlimited' : quota.trialRemainingSec > 0 ? `${trialMins}m left` : `${2 - quota.dailyLessonsUsed}/2 today`}
-              </span>
-            </div>
-            {quota.plan === 'free' && (
-              <div className="w-full h-1.5 rounded-full bg-slate-200 overflow-hidden mt-2">
-                <div
-                  className="h-full bg-blue-600 rounded-full transition-all"
-                  style={{
-                    width: `${quota.trialRemainingSec > 0 ? (quota.trialRemainingSec / 1800) * 100 : ((2 - quota.dailyLessonsUsed) / 2) * 100}%`,
-                  }}
-                />
-              </div>
-            )}
-            <button
-              type="button"
-              onClick={() => setPricingOpen(true)}
-              className="mt-2.5 w-full py-1.5 rounded-xl bg-slate-900 text-white text-[11px] font-bold hover:bg-amber-500 hover:text-slate-950 transition-colors cursor-pointer"
-            >
-              {quota.plan === 'plus' ? 'Manage Plan' : 'Upgrade to Plus'}
-            </button>
-          </div>
-
+        {/* Settings Footer */}
+        <div className="p-3 border-t border-[#f0ece1]">
           <button
             type="button"
             onClick={() => setSettingsOpen(true)}

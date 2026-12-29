@@ -7,7 +7,6 @@ import { DashboardView } from './components/views/DashboardView';
 import { LessonStudioView } from './components/views/LessonStudioView';
 import { RecapView } from './components/views/RecapView';
 import { SettingsModal } from './components/modals/SettingsModal';
-import { PricingModal } from './components/modals/PricingModal';
 import type { AttachmentItem, CheckQuestion, LanguageCode, LessonMode, TutorBeat } from './types';
 
 interface PendingStartPayload {
@@ -98,7 +97,6 @@ export function App() {
       {view === 'recap' && <RecapView />}
 
       <SettingsModal />
-      <PricingModal />
     </>
   );
 }

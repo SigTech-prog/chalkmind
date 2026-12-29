@@ -22,7 +22,7 @@ Interactive AI whiteboard tutor built from scratch with **Vite + React 19 + Type
 - **Full Freehand Annotation Layer**: Pen, highlighter, arrow, rectangle, circle, sticky handwritten text, fading laser pointer, eraser, undo/redo, zoom, grid style switcher, and Light Paper / Dark Chalkboard themes.
 - **Post-Lesson Recap & Active-Recall Quiz**: Key takeaways, common traps, KaTeX formula sheet, MCQ & short-answer quiz with explanations and score tracking.
 - **Exports**: HD PNG whiteboard export, standalone Offline HTML study bundle, and free Markdown notes.
-- **Local-First Persistence**: Course Spaces, lesson history, quiz scores, settings, and Free/Plus trial quota meter (30-min trial → 2×10-min daily free lessons + demo Plus toggle) stored in `localStorage`.
+- **Local-First Persistence**: Course Spaces, lesson history, quiz scores, and settings stored in `localStorage` — 100% free with no subscriptions or usage limits.
 
 ## Running Locally
 

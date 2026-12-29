@@ -4,7 +4,6 @@ import {
   BookOpen,
   Camera,
   Check,
-  Crown,
   Download,
   FileText,
   Globe,
@@ -32,7 +31,7 @@ const HERO_DEMOS = [
 export const LandingPage: React.FC<{ onLaunchDemo: (demo: DemoLessonTemplate) => void }> = ({
   onLaunchDemo,
 }) => {
-  const { setView, setPricingOpen, settings, updateSettings } = useAppStore();
+  const { setView, settings, updateSettings } = useAppStore();
   const [heroTab, setHeroTab] = useState<'calc' | 'physics' | 'econ'>('calc');
   const [previewLang, setPreviewLang] = useState(settings.defaultLanguage);
   const [activeMode, setActiveMode] = useState<LessonMode>('topic');
@@ -61,17 +60,9 @@ export const LandingPage: React.FC<{ onLaunchDemo: (demo: DemoLessonTemplate) =>
             <a href="#modes" className="hover:text-slate-950 transition-colors">Modes</a>
             <a href="#subjects" className="hover:text-slate-950 transition-colors">Subjects</a>
             <a href="#languages" className="hover:text-slate-950 transition-colors">Languages</a>
-            <a href="#pricing" className="hover:text-slate-950 transition-colors">Pricing</a>
           </nav>
 
           <div className="flex items-center gap-2.5">
-            <button
-              type="button"
-              onClick={() => setPricingOpen(true)}
-              className="hidden sm:inline-flex px-3.5 py-2 rounded-xl text-sm font-semibold text-slate-700 hover:bg-slate-200/60 cursor-pointer"
-            >
-              Plus Plans
-            </button>
             <button
               type="button"
               onClick={() => setView('dashboard')}
@@ -120,9 +111,9 @@ export const LandingPage: React.FC<{ onLaunchDemo: (demo: DemoLessonTemplate) =>
             </div>
 
             <div className="flex flex-wrap items-center gap-x-6 gap-y-2 pt-3 text-xs font-semibold text-slate-500">
-              <span className="inline-flex items-center gap-1.5"><Check className="w-3.5 h-3.5 text-emerald-600" /> 30-min free trial</span>
-              <span className="inline-flex items-center gap-1.5"><Check className="w-3.5 h-3.5 text-emerald-600" /> No credit card needed</span>
-              <span className="inline-flex items-center gap-1.5"><Check className="w-3.5 h-3.5 text-emerald-600" /> Works with Gemini, OpenAI or Demo Mode</span>
+              <span className="inline-flex items-center gap-1.5"><Check className="w-3.5 h-3.5 text-emerald-600" /> Unlimited lessons</span>
+              <span className="inline-flex items-center gap-1.5"><Check className="w-3.5 h-3.5 text-emerald-600" /> Free PNG &amp; HTML exports</span>
+              <span className="inline-flex items-center gap-1.5"><Check className="w-3.5 h-3.5 text-emerald-600" /> Gemini, OpenAI, Claude &amp; Demo Mode</span>
             </div>
           </div>
 
@@ -449,12 +440,12 @@ export const LandingPage: React.FC<{ onLaunchDemo: (demo: DemoLessonTemplate) =>
         </div>
       </section>
 
-      {/* Pricing Summary */}
-      <section id="pricing" className="py-16 bg-white border-t border-[#e8e4da]">
+      {/* Open Access CTA */}
+      <section className="py-16 bg-white border-t border-[#e8e4da]">
         <div className="max-w-4xl mx-auto px-5 text-center">
-          <h2 className="font-display text-3xl sm:text-4xl font-semibold">Start free. Upgrade only when you’re hooked.</h2>
+          <h2 className="font-display text-3xl sm:text-4xl font-semibold">Unlimited tutoring. Zero paywalls.</h2>
           <p className="text-sm text-slate-600 mt-2 mb-8">
-            30-minute free trial with zero credit card, then two 10-minute lessons every day — or unlock unlimited time &amp; board exports with Plus.
+            All modes, live diagrams, 10 languages, and HD board exports are completely unlocked with no usage limits.
           </p>
           <div className="flex flex-wrap items-center justify-center gap-3">
             <button
@@ -462,15 +453,7 @@ export const LandingPage: React.FC<{ onLaunchDemo: (demo: DemoLessonTemplate) =>
               onClick={() => setView('dashboard')}
               className="px-6 py-3 rounded-2xl bg-slate-900 text-white text-sm font-bold hover:bg-blue-600 transition-colors cursor-pointer"
             >
-              Start Free Trial
-            </button>
-            <button
-              type="button"
-              onClick={() => setPricingOpen(true)}
-              className="inline-flex items-center gap-1.5 px-6 py-3 rounded-2xl bg-amber-100 text-amber-900 text-sm font-bold hover:bg-amber-200 transition-colors cursor-pointer"
-            >
-              <Crown className="w-4 h-4" />
-              Compare Free vs. Plus
+              Open Chalkmind Studio →
             </button>
           </div>
         </div>
