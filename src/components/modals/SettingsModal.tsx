@@ -95,9 +95,8 @@ export const SettingsModal: React.FC = () => {
                   onChange={(e) => updateSettings({ geminiModel: e.target.value })}
                   className="w-full px-3.5 py-2.5 rounded-xl bg-white border border-slate-300 text-sm outline-none focus:border-blue-600"
                 >
-                  <option value="gemini-2.5-flash">gemini-2.5-flash (Recommended, fast)</option>
-                  <option value="gemini-2.5-pro">gemini-2.5-pro (Deepest reasoning)</option>
-                  <option value="gemini-2.0-flash">gemini-2.0-flash</option>
+                  <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite (Recommended, fast — replaces 2.5 Flash)</option>
+                  <option value="gemini-3.5-flash">gemini-3.5-flash (Best reasoning)</option>
                 </select>
               </div>
             </div>

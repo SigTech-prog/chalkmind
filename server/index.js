@@ -4,7 +4,7 @@ import cors from 'cors';
 import path from 'node:path';
 import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { buildTutorSystemPrompt } from './prompts.js';
+import { buildTutorSystemPrompt, normalizeGeminiModel, FALLBACK_GEMINI_MODEL } from './prompts.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -32,8 +32,28 @@ function extractJsonObject(raw) {
   }
 }
 
-async function callGemini({ apiKey, model, systemPrompt, messages, attachments, maxTokens = 4096 }) {
-  const chosenModel = model || 'gemini-2.5-flash';
+async function callGemini(args) {
+  // Retired models (e.g. gemini-2.5-flash, gone 2026-12-01) are remapped to the
+  // current default; if the chosen model 404s as unavailable, retry once with
+  // the fallback model instead of failing the lesson.
+  const primary = normalizeGeminiModel(args.model);
+  const candidates = [...new Set([primary, FALLBACK_GEMINI_MODEL])];
+  let lastErr;
+  for (const candidate of candidates) {
+    try {
+      return await callGeminiOnce({ ...args, model: candidate });
+    } catch (err) {
+      lastErr = err;
+      const msg = err?.message || '';
+      const modelGone = msg.includes('(404)') || /no longer available|NOT_FOUND/i.test(msg);
+      if (!modelGone) throw err;
+    }
+  }
+  throw lastErr;
+}
+
+async function callGeminiOnce({ apiKey, model, systemPrompt, messages, attachments, maxTokens = 4096 }) {
+  const chosenModel = model;
   const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(chosenModel)}:generateContent?key=${encodeURIComponent(apiKey)}`;
 
   const contents = [];

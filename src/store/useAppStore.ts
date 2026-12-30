@@ -13,6 +13,7 @@ import type {
   LessonSession,
   UserSettings,
 } from '../types';
+import { normalizeGeminiModel } from '../lib/tutorPrompt.js';
 
 function uid(prefix = 'id') {
   return `${prefix}_${Math.random().toString(36).slice(2, 9)}`;
@@ -21,7 +22,7 @@ function uid(prefix = 'id') {
 const DEFAULT_SETTINGS: UserSettings = {
   provider: 'gemini',
   geminiApiKey: '',
-  geminiModel: 'gemini-2.5-flash',
+  geminiModel: 'gemini-3.5-flash-lite',
   voiceEnabled: true,
   speechRate: 1.0,
   boardTheme: 'light',
@@ -38,8 +39,8 @@ function sanitizeSettings(raw: any): UserSettings {
   return {
     provider: s.provider === 'demo' ? 'demo' : 'gemini',
     geminiApiKey: typeof s.geminiApiKey === 'string' ? s.geminiApiKey : '',
-    geminiModel:
-      typeof s.geminiModel === 'string' && s.geminiModel ? s.geminiModel : DEFAULT_SETTINGS.geminiModel,
+    // Remaps retired models saved by older builds (e.g. gemini-2.5-flash, retired 2026-12-01)
+    geminiModel: normalizeGeminiModel(typeof s.geminiModel === 'string' ? s.geminiModel : ''),
     voiceEnabled: typeof s.voiceEnabled === 'boolean' ? s.voiceEnabled : true,
     speechRate: typeof s.speechRate === 'number' ? s.speechRate : 1.0,
     boardTheme: s.boardTheme === 'dark' ? 'dark' : 'light',

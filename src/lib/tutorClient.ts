@@ -4,7 +4,7 @@ import type {
   ChatMessage,
 } from '../types';
 import { buildDemoResponse } from './demoLessons';
-import { buildTutorSystemPrompt } from './tutorPrompt.js';
+import { buildTutorSystemPrompt, normalizeGeminiModel, FALLBACK_GEMINI_MODEL } from './tutorPrompt.js';
 
 export interface TutorApiResponse {
   lessonTitle: string;
@@ -141,20 +141,31 @@ async function callGeminiDirect(params: {
     }
   }
 
-  const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(params.model)}:generateContent?key=${encodeURIComponent(params.apiKey)}`;
-  const response = await fetch(url, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      systemInstruction: { parts: [{ text: params.systemPrompt }] },
-      contents,
-      generationConfig: { temperature: 0.55, maxOutputTokens: 4096, responseMimeType: 'application/json' },
-    }),
-  });
+  // If the chosen model has been retired (404 "no longer available"), retry
+  // once with the current fallback model instead of failing the lesson.
+  const candidates = [...new Set([params.model, FALLBACK_GEMINI_MODEL])];
+  let response: Response | null = null;
+  let lastErrText = '';
+  for (const candidate of candidates) {
+    const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(candidate)}:generateContent?key=${encodeURIComponent(params.apiKey)}`;
+    response = await fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        systemInstruction: { parts: [{ text: params.systemPrompt }] },
+        contents,
+        generationConfig: { temperature: 0.55, maxOutputTokens: 4096, responseMimeType: 'application/json' },
+      }),
+    });
+    if (response.ok) break;
+    lastErrText = await response.text().catch(() => '');
+    const modelGone =
+      response.status === 404 || /no longer available|NOT_FOUND/i.test(lastErrText);
+    if (!modelGone) break;
+  }
 
-  if (!response.ok) {
-    const errText = await response.text().catch(() => '');
-    throw new Error(`Gemini API error (${response.status}): ${errText.slice(0, 300)}`);
+  if (!response || !response.ok) {
+    throw new Error(`Gemini API error (${response?.status ?? 'network'}): ${lastErrText.slice(0, 300)}`);
   }
 
   const data = await response.json();
@@ -177,7 +188,8 @@ export async function requestTutorTurn(params: {
   activeTitle?: string;
 }): Promise<TutorApiResponse> {
   const apiKey = (params.settings?.geminiApiKey || '').trim();
-  const model = params.settings?.geminiModel || 'gemini-2.5-flash';
+  // Remaps retired models persisted by older builds (gemini-2.5-flash -> gemini-3.5-flash-lite)
+  const model = normalizeGeminiModel(params.settings?.geminiModel);
   const provider = resolveEffectiveProvider(params.settings, params.serverHealth);
 
   const demoResponse = () =>

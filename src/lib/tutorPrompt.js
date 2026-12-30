@@ -1,3 +1,18 @@
+// Gemini model lifecycle: gemini-2.5-flash / 2.5-pro were retired 2026-12-01 and now
+// return 404 "no longer available to new users". Google's designated replacement for
+// 2.5-flash is gemini-3.5-flash-lite. normalizeGeminiModel() remaps retired/empty
+// values (including old persisted settings) to the current default.
+export const DEFAULT_GEMINI_MODEL = 'gemini-3.5-flash-lite';
+export const FALLBACK_GEMINI_MODEL = 'gemini-3.5-flash-lite';
+
+const RETIRED_GEMINI_MODELS = new Set(['gemini-2.5-flash', 'gemini-2.5-pro', 'gemini-2.0-flash']);
+
+export function normalizeGeminiModel(model) {
+  const v = typeof model === 'string' ? model.trim() : '';
+  if (!v || RETIRED_GEMINI_MODELS.has(v)) return DEFAULT_GEMINI_MODEL;
+  return v;
+}
+
 export function buildTutorSystemPrompt({
   mode = 'topic',
   language = 'en',
