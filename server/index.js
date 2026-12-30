@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 import { buildTutorSystemPrompt } from './prompts.js';
 
 const __filename = fileURLToPath(import.meta.url);
-const __dirname = path.dirname(__dirname);
+const __dirname = path.dirname(__filename);
 
 const app = express();
 const PORT = Number(process.env.PORT) || 3001;

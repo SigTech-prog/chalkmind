@@ -28,6 +28,25 @@ const DEFAULT_SETTINGS: UserSettings = {
   gridStyle: 'dots',
 };
 
+/**
+ * Settings persisted by the pre-simplification build may contain removed providers
+ * ('openai'/'claude'), removed fields, or missing fields. Normalize to the current
+ * { gemini | demo } shape, preserving the user's Gemini key.
+ */
+function sanitizeSettings(raw: any): UserSettings {
+  const s = raw && typeof raw === 'object' ? raw : {};
+  return {
+    provider: s.provider === 'demo' ? 'demo' : 'gemini',
+    geminiApiKey: typeof s.geminiApiKey === 'string' ? s.geminiApiKey : '',
+    geminiModel:
+      typeof s.geminiModel === 'string' && s.geminiModel ? s.geminiModel : DEFAULT_SETTINGS.geminiModel,
+    voiceEnabled: typeof s.voiceEnabled === 'boolean' ? s.voiceEnabled : true,
+    speechRate: typeof s.speechRate === 'number' ? s.speechRate : 1.0,
+    boardTheme: s.boardTheme === 'dark' ? 'dark' : 'light',
+    gridStyle: s.gridStyle === 'grid' || s.gridStyle === 'blank' ? s.gridStyle : 'dots',
+  };
+}
+
 interface UndoEntry {
   pageId: string;
   annotations: AnnotationItem[];
@@ -372,9 +391,19 @@ export const useAppStore = create<AppState>()(
     }),
     {
       name: 'chalkmind-store-v1',
-      partialize: (s) => ({
+      version: 1,
+      migrate: (persistedState: any) => {
+        if (!persistedState || typeof persistedState !== 'object') return persistedState;
+        return { ...persistedState, settings: sanitizeSettings(persistedState.settings) };
+      },
+      merge: (persistedState: any, currentState: any) => ({
+        ...currentState,
+        ...(persistedState ?? {}),
+        settings: sanitizeSettings(persistedState?.settings ?? currentState.settings),
+      }),
+      partialize: (s: AppState) => ({
         settings: s.settings,
       }),
-    }
+    } as any
   )
 );
