@@ -5,9 +5,6 @@ import {
   CheckCircle2,
   ChevronRight,
   Clock,
-  Download,
-  FileCode2,
-  FileText,
   Hand,
   Image as ImageIcon,
   MessageSquare,
@@ -25,8 +22,7 @@ import {
   X,
 } from 'lucide-react';
 import { useAppStore } from '../../store/useAppStore';
-import { LANGUAGES, getLanguage } from '../../lib/languages';
-import { requestLessonRecap, requestTutorTurn } from '../../lib/tutorClient';
+import { requestTutorTurn } from '../../lib/tutorClient';
 import {
   isSpeechRecognitionSupported,
   speakText,
@@ -34,12 +30,10 @@ import {
   stopAllSpeech,
   type SpeechRecognitionHandle,
 } from '../../lib/speech';
-import { exportBoardAsPng, exportLessonAsMarkdown, exportLessonAsOfflineHtml } from '../../lib/exporters';
-import { processUploadedFile } from '../../lib/fileParser';
 import { CameraModal } from '../modals/CameraModal';
 import { WhiteboardCanvas } from '../whiteboard/WhiteboardCanvas';
 import { MixedText } from '../whiteboard/MathText';
-import type { AttachmentItem, BoardElement, CheckQuestion, LanguageCode, LessonMode, TutorBeat } from '../../types';
+import type { AttachmentItem, BoardElement, CheckQuestion, LessonMode, TutorBeat } from '../../types';
 
 interface Props {
   pendingStart?: {
@@ -71,9 +65,8 @@ export const LessonStudioView: React.FC<Props> = ({ pendingStart, onConsumePendi
     updateActiveLesson,
     appendBoardElements,
     addMessage,
-    setRecap,
-    setHighlightedElementId,
     tickLessonTimer,
+    setHighlightedElementId,
   } = useAppStore();
 
   const lesson = getActiveLesson();
@@ -101,14 +94,11 @@ export const LessonStudioView: React.FC<Props> = ({ pendingStart, onConsumePendi
   // Input & modals
   const [inputText, setInputText] = useState('');
   const [isListening, setIsListening] = useState(false);
-  const [exportOpen, setExportOpen] = useState(false);
-  const [exportToast, setExportToast] = useState<string | null>(null);
-  const [generatingRecap, setGeneratingRecap] = useState(false);
   const [selectedCheckOption, setSelectedCheckOption] = useState<Record<string, number>>({});
   const [showHintFor, setShowHintFor] = useState<Record<string, boolean>>({});
   const [interruptContext, setInterruptContext] = useState('');
 
-  // Lesson active timer & quota enforcement
+  // Lesson active timer
   useEffect(() => {
     const id = setInterval(() => {
       tickLessonTimer();
@@ -131,7 +121,6 @@ export const LessonStudioView: React.FC<Props> = ({ pendingStart, onConsumePendi
 
   const activePage =
     lesson?.pages.find((p) => p.id === lesson.activePageId) || lesson?.pages[0];
-  const langInfo = getLanguage(lesson?.language || settings.defaultLanguage);
 
   // Core beat playback loop
   useEffect(() => {
@@ -171,17 +160,13 @@ export const LessonStudioView: React.FC<Props> = ({ pendingStart, onConsumePendi
       addMessage({
         role: 'assistant',
         content: beat.spoken,
-        language: lesson?.language,
       });
 
       await speakText({
         text: beat.spoken,
-        language: lesson?.language || settings.defaultLanguage,
+        language: lesson?.language || 'en',
         rate: settings.speechRate,
         enabled: settings.voiceEnabled,
-        useOpenAITts: settings.useOpenAITts,
-        openaiApiKey: settings.openaiApiKey,
-        openaiVoice: settings.openaiVoice,
         onStart: () => {
           if (!cancelled) setIsSpeaking(true);
         },
@@ -212,7 +197,6 @@ export const LessonStudioView: React.FC<Props> = ({ pendingStart, onConsumePendi
       addMessage({
         role: 'user',
         content: payload.prompt,
-        language: lesson.language,
         attachments: lesson.attachments,
       });
       updateActiveLesson((l) => ({
@@ -220,7 +204,6 @@ export const LessonStudioView: React.FC<Props> = ({ pendingStart, onConsumePendi
         suggestedFollowUps: payload.suggestedFollowUps || [],
         isDemo: true,
       }));
-      // Attach check question onto final message after queue finishes via a small helper state
       setBeatQueue(payload.beats);
       setQueueIndex(0);
       setIsInterrupted(false);
@@ -298,7 +281,6 @@ export const LessonStudioView: React.FC<Props> = ({ pendingStart, onConsumePendi
     addMessage({
       role: 'user',
       content: text.trim(),
-      language: lesson.language,
       isInterrupt: isCutIn,
     });
 
@@ -310,7 +292,6 @@ export const LessonStudioView: React.FC<Props> = ({ pendingStart, onConsumePendi
         settings,
         serverHealth,
         mode: lesson.mode,
-        language: lesson.language,
         subject: lesson.subject,
         prompt: text.trim(),
         history: lesson.messages,
@@ -362,10 +343,6 @@ export const LessonStudioView: React.FC<Props> = ({ pendingStart, onConsumePendi
         ? `the equation ${el.latex}`
         : el.type === 'step'
         ? `Step ${el.number}: ${el.title}`
-        : el.type === 'graph'
-        ? `the graph "${el.title || 'plot'}"`
-        : el.type === 'diagram'
-        ? `the ${el.diagramType} diagram`
         : el.type === 'callout'
         ? el.title
         : 'this part of the board';
@@ -373,27 +350,6 @@ export const LessonStudioView: React.FC<Props> = ({ pendingStart, onConsumePendi
     setInputText(`Wait, can you explain ${label} more simply?`);
     setInterruptContext(`Pointing at ${label}`);
     inputRef.current?.focus();
-  };
-
-  const handleLanguageSwitch = (newLang: LanguageCode) => {
-    if (!lesson || newLang === lesson.language) return;
-    const info = getLanguage(newLang);
-    updateActiveLesson((l) => ({ ...l, language: newLang }));
-    updateSettings({ defaultLanguage: newLang });
-    addMessage({
-      role: 'assistant',
-      content: `${info.flag} ${info.switchNote}`,
-      language: newLang,
-    });
-    stopAllSpeech();
-    if (settings.voiceEnabled) {
-      speakText({
-        text: info.switchNote,
-        language: newLang,
-        rate: settings.speechRate,
-        enabled: true,
-      });
-    }
   };
 
   const toggleMic = () => {
@@ -409,7 +365,7 @@ export const LessonStudioView: React.FC<Props> = ({ pendingStart, onConsumePendi
     handleRaiseHand();
     setIsListening(true);
     recognitionRef.current = startSpeechRecognition({
-      language: lesson?.language || 'en',
+      language: 'en',
       onResult: (transcript, isFinal) => {
         setInputText(transcript);
         if (isFinal && transcript) {
@@ -425,62 +381,14 @@ export const LessonStudioView: React.FC<Props> = ({ pendingStart, onConsumePendi
     });
   };
 
-  const handleFinishAndRecap = async () => {
-    if (!lesson) return;
-    stopAllSpeech();
-    setIsPlaying(false);
-    setGeneratingRecap(true);
-    try {
-      const recap = await requestLessonRecap({
-        settings,
-        serverHealth,
-        lessonTitle: lesson.title,
-        language: lesson.language,
-        pages: lesson.pages,
-        messages: lesson.messages,
-        isDemo: lesson.isDemo,
-      });
-      setRecap(recap);
-      setView('recap');
-    } catch (err: any) {
-      setErrorMsg(err?.message || 'Could not generate recap notes.');
-    } finally {
-      setGeneratingRecap(false);
-    }
-  };
-
-  const showToast = (msg: string) => {
-    setExportToast(msg);
-    setTimeout(() => setExportToast(null), 2600);
-  };
-
-  const handleExportPng = async () => {
-    setExportOpen(false);
-    if (!exportRef.current || !lesson) return;
-    try {
-      await exportBoardAsPng(exportRef.current, lesson.title, settings.boardTheme === 'dark');
-      showToast('Exported HD PNG whiteboard!');
-    } catch (e: any) {
-      setErrorMsg(e?.message || 'PNG export failed');
-    }
-  };
-
-  const handleExportHtml = () => {
-    setExportOpen(false);
-    if (!lesson) return;
-    exportLessonAsOfflineHtml(lesson);
-    showToast('Downloaded Offline HTML bundle!');
-  };
-
   const handleMidLessonFiles = async (files: FileList | null) => {
     if (!files?.length || !lesson) return;
     try {
       const processed: AttachmentItem[] = [];
       for (const f of Array.from(files).slice(0, 3)) {
-        processed.push(await processUploadedFile(f));
+        processed.push(await import('../../lib/fileParser').then((m) => m.processUploadedFile(f)));
       }
       updateActiveLesson((l) => ({ ...l, attachments: [...l.attachments, ...processed] }));
-      showToast(`Attached ${processed[0].name}`);
       if (!inputText.trim()) {
         setInputText(
           processed[0].kind === 'image'
@@ -496,16 +404,8 @@ export const LessonStudioView: React.FC<Props> = ({ pendingStart, onConsumePendi
 
   const handleMidLessonCapture = (item: AttachmentItem) => {
     updateActiveLesson((l) => ({ ...l, attachments: [...l.attachments, item] }));
-    showToast('Photo attached to lesson!');
     setInputText('Look at this photo I just snapped and help me solve it step by step');
     inputRef.current?.focus();
-  };
-
-  const handleExportMd = () => {
-    setExportOpen(false);
-    if (!lesson) return;
-    exportLessonAsMarkdown(lesson);
-    showToast('Downloaded Markdown notes!');
   };
 
   if (!lesson || !activePage) {
@@ -552,76 +452,10 @@ export const LessonStudioView: React.FC<Props> = ({ pendingStart, onConsumePendi
         </div>
 
         <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
-          {/* Live Mode Switcher */}
-          <select
-            value={lesson.mode}
-            onChange={(e) => updateActiveLesson((l) => ({ ...l, mode: e.target.value as LessonMode }))}
-            className="hidden md:block px-2.5 py-1 rounded-lg bg-[#F5F3EC] border border-[#e6e2d8] text-xs font-bold text-slate-700 cursor-pointer outline-none"
-          >
-            <option value="topic">Topic Mode</option>
-            <option value="homework">Homework Mode</option>
-            <option value="exam">Exam Prep</option>
-          </select>
-
-          {/* Mid-lesson Language Switcher */}
-          <select
-            value={lesson.language}
-            onChange={(e) => handleLanguageSwitch(e.target.value as LanguageCode)}
-            title="Switch language mid-lesson"
-            className="px-2 py-1 rounded-lg bg-[#F5F3EC] border border-[#e6e2d8] text-xs font-bold text-slate-700 cursor-pointer outline-none"
-          >
-            {LANGUAGES.map((l) => (
-              <option key={l.code} value={l.code}>
-                {l.flag} {l.code.toUpperCase()}
-              </option>
-            ))}
-          </select>
-
-          {/* Lesson elapsed timer */}
           <span className="hidden sm:inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-mono-code font-semibold bg-slate-100 text-slate-700">
             <Clock className="w-3 h-3" />
             {fmtTime(lesson.durationSec)}
           </span>
-
-          {/* Export dropdown */}
-          <div className="relative">
-            <button
-              type="button"
-              onClick={() => setExportOpen((v) => !v)}
-              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-[#e2ded3] bg-white text-xs font-bold text-slate-700 hover:bg-slate-50 cursor-pointer"
-            >
-              <Download className="w-3.5 h-3.5" />
-              <span className="hidden sm:inline">Export</span>
-            </button>
-            {exportOpen && (
-              <div className="absolute right-0 mt-1.5 w-56 rounded-2xl bg-white border border-[#e6e2d8] shadow-xl p-1.5 z-50">
-                <button
-                  type="button"
-                  onClick={handleExportPng}
-                  className="w-full flex items-center gap-2 px-3 py-2 rounded-xl text-xs font-semibold text-slate-700 hover:bg-slate-100 cursor-pointer"
-                >
-                  <ImageIcon className="w-4 h-4 text-blue-600" />
-                  HD PNG Board
-                </button>
-                <button
-                  type="button"
-                  onClick={handleExportHtml}
-                  className="w-full flex items-center gap-2 px-3 py-2 rounded-xl text-xs font-semibold text-slate-700 hover:bg-slate-100 cursor-pointer"
-                >
-                  <FileCode2 className="w-4 h-4 text-emerald-600" />
-                  Offline HTML Bundle
-                </button>
-                <button
-                  type="button"
-                  onClick={handleExportMd}
-                  className="w-full flex items-center gap-2 px-3 py-2 rounded-xl text-xs font-semibold text-slate-700 hover:bg-slate-100 cursor-pointer"
-                >
-                  <FileText className="w-4 h-4 text-slate-500" />
-                  Markdown Notes
-                </button>
-              </div>
-            )}
-          </div>
 
           <button
             type="button"
@@ -630,16 +464,6 @@ export const LessonStudioView: React.FC<Props> = ({ pendingStart, onConsumePendi
             title="AI & Voice Settings"
           >
             <Settings className="w-4 h-4" />
-          </button>
-
-          <button
-            type="button"
-            disabled={generatingRecap}
-            onClick={handleFinishAndRecap}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-600 text-white text-xs font-bold hover:bg-emerald-700 disabled:opacity-50 cursor-pointer"
-          >
-            <CheckCircle2 className="w-3.5 h-3.5" />
-            <span className="hidden sm:inline">{generatingRecap ? 'Building…' : 'Finish & Recap'}</span>
           </button>
         </div>
       </header>
@@ -719,8 +543,8 @@ export const LessonStudioView: React.FC<Props> = ({ pendingStart, onConsumePendi
                     : isSpeaking
                     ? 'Speaking & drawing live…'
                     : isThinking
-                    ? langInfo.thinkingLabel
-                    : `${langInfo.flag} ${langInfo.native} · ${langInfo.modeLabels[lesson.mode]}`}
+                    ? 'Sketching the next step…'
+                    : `English · ${lesson.mode === 'homework' ? 'Homework Mode' : 'Topic Mode'}`}
                 </div>
               </div>
             </div>
@@ -732,7 +556,7 @@ export const LessonStudioView: React.FC<Props> = ({ pendingStart, onConsumePendi
                 className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-blue-600 text-white text-[11px] font-bold hover:bg-blue-700 cursor-pointer"
               >
                 <Play className="w-3 h-3 fill-current" />
-                {langInfo.resumeLabel}
+                Resume Lesson
               </button>
             )}
           </div>
@@ -745,7 +569,7 @@ export const LessonStudioView: React.FC<Props> = ({ pendingStart, onConsumePendi
                   {att.kind === 'image' && att.dataUrl ? (
                     <img src={att.dataUrl} alt="" className="w-4 h-4 rounded object-cover" />
                   ) : (
-                    <FileText className="w-3 h-3 text-blue-600" />
+                    <ImageIcon className="w-3 h-3 text-blue-600" />
                   )}
                   <span className="max-w-[120px] truncate">{att.name}</span>
                 </span>
@@ -837,7 +661,7 @@ export const LessonStudioView: React.FC<Props> = ({ pendingStart, onConsumePendi
             {isThinking && (
               <div className="inline-flex items-center gap-2 px-3.5 py-2 rounded-2xl bg-[#F5F3EC] text-xs font-semibold text-slate-500">
                 <span className="w-2 h-2 rounded-full bg-blue-600 animate-ping" />
-                {langInfo.thinkingLabel}
+                Sketching the next step…
               </div>
             )}
 
@@ -955,7 +779,7 @@ export const LessonStudioView: React.FC<Props> = ({ pendingStart, onConsumePendi
               <input
                 ref={midFileRef}
                 type="file"
-                accept="image/*,application/pdf,.txt,.md,.csv"
+                accept="image/*"
                 className="hidden"
                 onChange={(e) => handleMidLessonFiles(e.target.files)}
               />
@@ -971,7 +795,7 @@ export const LessonStudioView: React.FC<Props> = ({ pendingStart, onConsumePendi
                 type="button"
                 onClick={() => midFileRef.current?.click()}
                 className="p-2 rounded-xl bg-[#F5F3EC] text-slate-600 hover:bg-slate-200 shrink-0 cursor-pointer"
-                title="Attach image or PDF mid-lesson"
+                title="Attach image mid-lesson"
               >
                 <Paperclip className="w-4 h-4" />
               </button>
@@ -992,7 +816,7 @@ export const LessonStudioView: React.FC<Props> = ({ pendingStart, onConsumePendi
                 ref={inputRef}
                 value={inputText}
                 onChange={(e) => setInputText(e.target.value)}
-                placeholder={isListening ? 'Listening… speak now' : langInfo.placeholderAsk}
+                placeholder={isListening ? 'Listening… speak now' : 'Interrupt, ask "why?", or try the next step…'}
                 className="flex-1 min-w-0 px-3 py-2.5 rounded-xl bg-[#FAF9F5] border border-[#e2ded3] focus:border-blue-500 text-sm outline-none"
               />
 
@@ -1007,13 +831,6 @@ export const LessonStudioView: React.FC<Props> = ({ pendingStart, onConsumePendi
           </div>
         </aside>
       </div>
-
-      {/* Export toast */}
-      {exportToast && (
-        <div className="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-full bg-slate-900 text-white text-xs font-bold shadow-xl">
-          ✓ {exportToast}
-        </div>
-      )}
 
       <CameraModal
         open={cameraOpen}

@@ -1,18 +1,12 @@
 import type { LanguageCode } from '../types';
 import { getLanguage } from './languages';
 
-let currentAudio: HTMLAudioElement | null = null;
 let currentCancelToken = 0;
 
 export function stopAllSpeech() {
   currentCancelToken += 1;
   if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
     window.speechSynthesis.cancel();
-  }
-  if (currentAudio) {
-    currentAudio.pause();
-    currentAudio.currentTime = 0;
-    currentAudio = null;
   }
 }
 
@@ -54,61 +48,20 @@ export async function speakText(options: {
   language: LanguageCode;
   rate?: number;
   enabled?: boolean;
-  useOpenAITts?: boolean;
-  openaiApiKey?: string;
-  openaiVoice?: string;
   onStart?: () => void;
   onEnd?: () => void;
 }): Promise<void> {
-  const { text, language, rate = 1, enabled = true, useOpenAITts, openaiApiKey, openaiVoice, onStart, onEnd } = options;
+  const { text, language, rate = 1, enabled = true, onStart, onEnd } = options;
   stopAllSpeech();
   const token = currentCancelToken;
   const cleaned = cleanTextForSpeech(text);
 
   if (!enabled || !cleaned) {
-    // Wait proportional reading time so synced board beats feel natural even when muted
     const waitMs = Math.max(1200, Math.min(5200, cleaned.length * (45 / Math.max(0.5, rate))));
     onStart?.();
     await new Promise<void>((resolve) => setTimeout(resolve, waitMs));
     if (token === currentCancelToken) onEnd?.();
     return;
-  }
-
-  // Optional OpenAI neural TTS
-  if (useOpenAITts && openaiApiKey) {
-    try {
-      const res = await fetch('/api/tts', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ text: cleaned, voice: openaiVoice || 'alloy', apiKey: openaiApiKey }),
-      });
-      if (token !== currentCancelToken) return;
-      if (res.ok) {
-        const blob = await res.blob();
-        const url = URL.createObjectURL(blob);
-        await new Promise<void>((resolve) => {
-          const audio = new Audio(url);
-          audio.playbackRate = rate;
-          currentAudio = audio;
-          audio.onplay = () => onStart?.();
-          audio.onended = () => {
-            URL.revokeObjectURL(url);
-            if (currentAudio === audio) currentAudio = null;
-            onEnd?.();
-            resolve();
-          };
-          audio.onerror = () => {
-            URL.revokeObjectURL(url);
-            if (currentAudio === audio) currentAudio = null;
-            resolve();
-          };
-          audio.play().catch(() => resolve());
-        });
-        return;
-      }
-    } catch {
-      // Fallback to browser Web Speech API
-    }
   }
 
   if (typeof window === 'undefined' || !('speechSynthesis' in window)) {
@@ -136,7 +89,6 @@ export async function speakText(options: {
       resolve();
     };
 
-    // Safety timeout in case Android WebView speechSynthesis never fires onend
     const safetyTimer = setTimeout(done, Math.max(4000, Math.min(18000, cleaned.length * 140)));
 
     utterance.onstart = () => {

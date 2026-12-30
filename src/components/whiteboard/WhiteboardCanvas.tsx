@@ -119,14 +119,10 @@ export const WhiteboardCanvas: React.FC<Props> = ({
       ? isDark
         ? 'board-bg-grid-dark'
         : 'board-bg-grid'
-      : settings.gridStyle === 'ruled'
-      ? isDark
-        ? 'board-bg-ruled-dark'
-        : 'board-bg-ruled'
       : '';
 
   const cycleGrid = () => {
-    const order: GridStyle[] = ['dots', 'grid', 'ruled', 'blank'];
+    const order: GridStyle[] = ['dots', 'grid', 'blank'];
     const next = order[(order.indexOf(settings.gridStyle) + 1) % order.length];
     updateSettings({ gridStyle: next });
   };
@@ -358,7 +354,7 @@ export const WhiteboardCanvas: React.FC<Props> = ({
                 Your live whiteboard is ready
               </h3>
               <p className={`text-sm mt-2 max-w-sm ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
-                Your tutor will draw equations, computed graphs, and step-by-step diagrams right here as it speaks. You can also sketch or raise your hand anytime!
+                Your tutor will draw equations and step-by-step diagrams right here as it speaks. You can also sketch or raise your hand anytime!
               </p>
             </div>
           )}

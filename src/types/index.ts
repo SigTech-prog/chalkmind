@@ -1,19 +1,9 @@
-export type LessonMode = 'topic' | 'homework' | 'exam';
+export type LessonMode = 'topic' | 'homework';
 
-export type LanguageCode =
-  | 'en'
-  | 'zh'
-  | 'es'
-  | 'fr'
-  | 'de'
-  | 'it'
-  | 'pt'
-  | 'ja'
-  | 'ko'
-  | 'ms';
+export type LanguageCode = 'en';
 
 export type BoardTheme = 'light' | 'dark';
-export type GridStyle = 'dots' | 'grid' | 'ruled' | 'blank';
+export type GridStyle = 'dots' | 'grid' | 'blank';
 export type DrawingTool =
   | 'select'
   | 'pen'
@@ -27,62 +17,10 @@ export type DrawingTool =
 
 export type AccentColor = 'blue' | 'amber' | 'emerald' | 'coral' | 'indigo';
 
-export interface GraphFunction {
-  expr: string;
-  label?: string;
-  color?: string;
-  dashed?: boolean;
-}
-
-export interface GraphPoint {
-  x: number;
-  y: number;
-  label?: string;
-  color?: string;
-}
-
-export interface GraphShadedArea {
-  expr: string;
-  from: number;
-  to: number;
-  color?: string;
-}
-
-export interface GraphTangent {
-  expr: string;
-  x: number;
-  label?: string;
-  color?: string;
-}
-
-export type DiagramType =
-  | 'force'
-  | 'triangle'
-  | 'supply_demand'
-  | 'flowchart'
-  | 'timeline'
-  | 'circle'
-  | 'cell'
-  | 'molecule'
-  | 'svg'
-  | 'seesaw'
-  | 'secant'
-  | 'lab_titration'
-  | 'alliance_map';
-
-export interface ImageAnnotationPin {
-  x: number; // 0-100 percentage
-  y: number; // 0-100 percentage
-  label: string;
-  color?: string;
-}
-
 export interface BaseBoardElement {
   id: string;
-  type: 'title' | 'text' | 'equation' | 'step' | 'callout' | 'table' | 'graph' | 'diagram' | 'image';
+  type: 'title' | 'text' | 'equation' | 'step' | 'callout';
   beatIndex?: number;
-  offsetX?: number;
-  offsetY?: number;
 }
 
 export interface TitleElement extends BaseBoardElement {
@@ -120,55 +58,12 @@ export interface CalloutElement extends BaseBoardElement {
   text: string;
 }
 
-export interface TableElement extends BaseBoardElement {
-  type: 'table';
-  title?: string;
-  headers: string[];
-  rows: string[][];
-}
-
-export interface GraphElement extends BaseBoardElement {
-  type: 'graph';
-  title?: string;
-  xMin?: number;
-  xMax?: number;
-  yMin?: number;
-  yMax?: number;
-  xLabel?: string;
-  yLabel?: string;
-  functions: GraphFunction[];
-  points?: GraphPoint[];
-  shadedArea?: GraphShadedArea;
-  tangentAt?: GraphTangent;
-}
-
-export interface DiagramElement extends BaseBoardElement {
-  type: 'diagram';
-  diagramType: DiagramType;
-  title?: string;
-  spec: Record<string, any>;
-}
-
-export interface ImageElement extends BaseBoardElement {
-  type: 'image';
-  title?: string;
-  src?: string;
-  prompt?: string;
-  alt?: string;
-  caption?: string;
-  pins?: ImageAnnotationPin[];
-}
-
 export type BoardElement =
   | TitleElement
   | TextElement
   | EquationElement
   | StepElement
-  | CalloutElement
-  | TableElement
-  | GraphElement
-  | DiagramElement
-  | ImageElement;
+  | CalloutElement;
 
 export type BoardElementInput = BoardElement extends infer T
   ? T extends BoardElement
@@ -221,11 +116,10 @@ export interface AttachmentItem {
   id: string;
   name: string;
   type: string;
-  kind: 'image' | 'pdf' | 'file' | 'url';
+  kind: 'image' | 'file';
   size?: number;
   dataUrl?: string;
   extractedText?: string;
-  url?: string;
 }
 
 export interface ChatMessage {
@@ -233,7 +127,6 @@ export interface ChatMessage {
   role: 'user' | 'assistant';
   content: string;
   timestamp: number;
-  language?: LanguageCode;
   isInterrupt?: boolean;
   attachments?: AttachmentItem[];
   checkQuestion?: CheckQuestion | null;
@@ -289,23 +182,16 @@ export interface LessonSession {
   lastPlayedBeat?: string;
 }
 
-export type AIProvider = 'gemini' | 'openai' | 'claude' | 'demo';
+export type AIProvider = 'gemini' | 'demo';
 
 export interface UserSettings {
   provider: AIProvider;
   geminiApiKey: string;
   geminiModel: string;
-  openaiApiKey: string;
-  openaiModel: string;
-  claudeApiKey: string;
-  claudeModel: string;
   voiceEnabled: boolean;
-  useOpenAITts: boolean;
-  openaiVoice: string;
   speechRate: number;
   boardTheme: BoardTheme;
   gridStyle: GridStyle;
-  defaultLanguage: LanguageCode;
 }
 
 export type AppView = 'landing' | 'dashboard' | 'studio' | 'recap';

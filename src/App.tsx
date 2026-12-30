@@ -1,13 +1,11 @@
 import React, { useEffect, useState } from 'react';
 import { useAppStore } from './store/useAppStore';
 import { checkServerHealth } from './lib/tutorClient';
-import { type DemoLessonTemplate } from './lib/demoLessons';
 import { LandingPage } from './components/views/LandingPage';
 import { DashboardView } from './components/views/DashboardView';
 import { LessonStudioView } from './components/views/LessonStudioView';
-import { RecapView } from './components/views/RecapView';
 import { SettingsModal } from './components/modals/SettingsModal';
-import type { AttachmentItem, CheckQuestion, LanguageCode, LessonMode, TutorBeat } from './types';
+import type { AttachmentItem, CheckQuestion, LessonMode, TutorBeat } from './types';
 
 interface PendingStartPayload {
   prompt: string;
@@ -25,12 +23,11 @@ export function App() {
     checkServerHealth().then(setServerHealth);
   }, [setServerHealth]);
 
-  const handleLaunchDemo = (demo: DemoLessonTemplate) => {
+  const handleLaunchDemo = (demo: { title: string; subject: string; mode: LessonMode; beats: TutorBeat[]; suggestedFollowUps: string[]; checkQuestion: CheckQuestion }) => {
     createLesson({
       title: demo.title,
       subject: demo.subject,
       mode: demo.mode,
-      language: settings.defaultLanguage,
       isDemo: true,
     });
     setPendingStart({
@@ -45,17 +42,15 @@ export function App() {
   const handleStartLesson = (params: {
     prompt: string;
     mode: LessonMode;
-    language: LanguageCode;
     attachments: AttachmentItem[];
     courseId: string | null;
-    demoTemplate?: DemoLessonTemplate;
+    demoTemplate?: { title: string; subject: string; mode: LessonMode; beats: TutorBeat[]; suggestedFollowUps: string[]; checkQuestion: CheckQuestion };
   }) => {
     if (params.demoTemplate) {
       createLesson({
         title: params.demoTemplate.title,
         subject: params.demoTemplate.subject,
         mode: params.demoTemplate.mode,
-        language: params.language,
         courseId: params.courseId,
         attachments: params.attachments,
         isDemo: true,
@@ -74,7 +69,6 @@ export function App() {
       title: params.prompt.slice(0, 56),
       subject: 'General',
       mode: params.mode,
-      language: params.language,
       courseId: params.courseId,
       attachments: params.attachments,
       isDemo: false,
@@ -94,8 +88,6 @@ export function App() {
           onConsumePendingStart={() => setPendingStart(null)}
         />
       )}
-      {view === 'recap' && <RecapView />}
-
       <SettingsModal />
     </>
   );

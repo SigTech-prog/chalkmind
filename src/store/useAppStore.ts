@@ -8,12 +8,9 @@ import type {
   BoardElementInput,
   BoardPage,
   ChatMessage,
-  CourseSpace,
   DrawingTool,
-  LanguageCode,
   LessonMode,
   LessonSession,
-  RecapData,
   UserSettings,
 } from '../types';
 
@@ -21,28 +18,14 @@ function uid(prefix = 'id') {
   return `${prefix}_${Math.random().toString(36).slice(2, 9)}`;
 }
 
-const DEFAULT_COURSES: CourseSpace[] = [
-  { id: 'c_calc', name: 'Calculus I', color: 'blue', emoji: '∫', createdAt: Date.now() - 86400000 * 5 },
-  { id: 'c_phys', name: 'AP Physics', color: 'coral', emoji: '⚡', createdAt: Date.now() - 86400000 * 3 },
-  { id: 'c_nurs', name: 'Med-Surg Nursing', color: 'emerald', emoji: '🩺', createdAt: Date.now() - 86400000 * 2 },
-  { id: 'c_econ', name: 'Macroeconomics', color: 'indigo', emoji: '📈', createdAt: Date.now() - 86400000 },
-];
-
 const DEFAULT_SETTINGS: UserSettings = {
   provider: 'gemini',
   geminiApiKey: '',
   geminiModel: 'gemini-2.5-flash',
-  openaiApiKey: '',
-  openaiModel: 'gpt-4o-mini',
-  claudeApiKey: '',
-  claudeModel: 'claude-3-5-sonnet-20241022',
   voiceEnabled: true,
-  useOpenAITts: false,
-  openaiVoice: 'alloy',
   speechRate: 1.0,
   boardTheme: 'light',
   gridStyle: 'dots',
-  defaultLanguage: 'en',
 };
 
 interface UndoEntry {
@@ -52,12 +35,10 @@ interface UndoEntry {
 
 interface AppState {
   view: AppView;
-  courses: CourseSpace[];
-  selectedCourseId: string | null;
   lessons: LessonSession[];
   activeLessonId: string | null;
   settings: UserSettings;
-  serverHealth: { hasGemini: boolean; hasOpenAI: boolean; hasClaude: boolean };
+  serverHealth: { hasGemini: boolean };
 
   // UI & modals
   sidebarOpen: boolean;
@@ -76,23 +57,17 @@ interface AppState {
 
   // Actions
   setView: (view: AppView) => void;
-  setServerHealth: (health: { hasGemini: boolean; hasOpenAI: boolean; hasClaude: boolean }) => void;
+  setServerHealth: (health: { hasGemini: boolean }) => void;
   setSidebarOpen: (open: boolean) => void;
   setSettingsOpen: (open: boolean) => void;
   setMobilePanel: (panel: 'board' | 'chat') => void;
   updateSettings: (patch: Partial<UserSettings>) => void;
-
-  // Courses
-  addCourse: (name: string, emoji: string, color: CourseSpace['color']) => void;
-  deleteCourse: (id: string) => void;
-  selectCourse: (id: string | null) => void;
 
   // Lessons
   createLesson: (params: {
     title: string;
     subject?: string;
     mode: LessonMode;
-    language: LanguageCode;
     courseId?: string | null;
     attachments?: AttachmentItem[];
     isDemo?: boolean;
@@ -112,9 +87,8 @@ interface AppState {
   undoAnnotation: () => void;
   redoAnnotation: () => void;
 
-  // Messages & recap
+  // Messages
   addMessage: (msg: Omit<ChatMessage, 'id' | 'timestamp'>) => ChatMessage;
-  setRecap: (recap: RecapData) => void;
 
   // Drawing tool state
   setTool: (tool: DrawingTool) => void;
@@ -132,12 +106,10 @@ export const useAppStore = create<AppState>()(
   persist(
     (set, get) => ({
       view: 'landing',
-      courses: DEFAULT_COURSES,
-      selectedCourseId: null,
       lessons: [],
       activeLessonId: null,
       settings: DEFAULT_SETTINGS,
-      serverHealth: { hasGemini: false, hasOpenAI: false, hasClaude: false },
+      serverHealth: { hasGemini: false },
 
       sidebarOpen: true,
       settingsOpen: false,
@@ -159,19 +131,7 @@ export const useAppStore = create<AppState>()(
       setMobilePanel: (mobilePanel) => set({ mobilePanel }),
       updateSettings: (patch) => set((s) => ({ settings: { ...s.settings, ...patch } })),
 
-      addCourse: (name, emoji, color) => {
-        const course: CourseSpace = { id: uid('c'), name: name.trim(), emoji, color, createdAt: Date.now() };
-        set((s) => ({ courses: [...s.courses, course] }));
-      },
-      deleteCourse: (id) =>
-        set((s) => ({
-          courses: s.courses.filter((c) => c.id !== id),
-          selectedCourseId: s.selectedCourseId === id ? null : s.selectedCourseId,
-          lessons: s.lessons.map((l) => (l.courseId === id ? { ...l, courseId: undefined } : l)),
-        })),
-      selectCourse: (selectedCourseId) => set({ selectedCourseId }),
-
-      createLesson: ({ title, subject = 'General', mode, language, courseId, attachments = [], isDemo = true }) => {
+      createLesson: ({ title, subject = 'General', mode, courseId, attachments = [], isDemo = true }) => {
         const pageId = uid('pg');
         const initialPage: BoardPage = {
           id: pageId,
@@ -185,7 +145,7 @@ export const useAppStore = create<AppState>()(
           title: title.trim() || 'New Whiteboard Lesson',
           subject,
           mode,
-          language,
+          language: 'en' as const,
           courseId: courseId || undefined,
           createdAt: now,
           updatedAt: now,
@@ -395,12 +355,6 @@ export const useAppStore = create<AppState>()(
         return created;
       },
 
-      setRecap: (recap) =>
-        get().updateActiveLesson((l) => ({
-          ...l,
-          recap,
-        })),
-
       setTool: (tool) => set({ tool }),
       setStrokeColor: (strokeColor) => set({ strokeColor }),
       setStrokeWidth: (strokeWidth) => set({ strokeWidth }),
@@ -419,8 +373,6 @@ export const useAppStore = create<AppState>()(
     {
       name: 'chalkmind-store-v1',
       partialize: (s) => ({
-        courses: s.courses,
-        lessons: s.lessons,
         settings: s.settings,
       }),
     }

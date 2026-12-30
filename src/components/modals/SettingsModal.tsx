@@ -1,7 +1,6 @@
 import React from 'react';
 import { Check, KeyRound, Sparkles, Volume2, X } from 'lucide-react';
 import { useAppStore } from '../../store/useAppStore';
-import { LANGUAGES } from '../../lib/languages';
 import type { AIProvider } from '../../types';
 
 export const SettingsModal: React.FC = () => {
@@ -12,25 +11,13 @@ export const SettingsModal: React.FC = () => {
     {
       id: 'gemini',
       title: 'Google Gemini',
-      desc: 'Best for photos, PDFs, live graphs & fast multilingual tutoring.',
+      desc: 'Best for photos, fast step-by-step tutoring.',
       badge: serverHealth.hasGemini ? 'Server key active' : 'Free tier available',
-    },
-    {
-      id: 'openai',
-      title: 'OpenAI GPT-4o',
-      desc: 'Strong reasoning + optional neural voice (TTS).',
-      badge: serverHealth.hasOpenAI ? 'Server key active' : undefined,
-    },
-    {
-      id: 'claude',
-      title: 'Anthropic Claude',
-      desc: 'Clear step-by-step explanations & nuanced tutoring.',
-      badge: serverHealth.hasClaude ? 'Server key active' : undefined,
     },
     {
       id: 'demo',
       title: 'Built-in Demo Mode',
-      desc: 'Zero API key needed. Explore 7 interactive multi-subject lessons.',
+      desc: 'Zero API key needed. Explore interactive lessons.',
     },
   ];
 
@@ -43,8 +30,8 @@ export const SettingsModal: React.FC = () => {
               <KeyRound className="w-5 h-5" />
             </div>
             <div>
-              <h2 className="font-bold text-slate-900">Tutor &amp; AI Settings</h2>
-              <p className="text-xs text-slate-500">Keys stay locally in your browser &amp; are sent only to your own proxy.</p>
+              <h2 className="font-bold text-slate-900">Tutor & AI Settings</h2>
+              <p className="text-xs text-slate-500">Keys stay locally in your browser and are sent only to your own proxy.</p>
             </div>
           </div>
           <button type="button" onClick={() => setSettingsOpen(false)} className="p-1.5 rounded-xl hover:bg-slate-100 cursor-pointer">
@@ -116,88 +103,11 @@ export const SettingsModal: React.FC = () => {
             </div>
           )}
 
-          {/* OpenAI config */}
-          {settings.provider === 'openai' && (
-            <div className="space-y-3 rounded-2xl bg-[#FAF9F5] p-4 border border-[#e6e2d8]">
-              <div>
-                <label className="text-xs font-bold text-slate-700 block mb-1">OpenAI API Key</label>
-                <input
-                  type="password"
-                  value={settings.openaiApiKey}
-                  onChange={(e) => updateSettings({ openaiApiKey: e.target.value })}
-                  placeholder={serverHealth.hasOpenAI ? 'Using server .env key (override optional)' : 'sk-...'}
-                  className="w-full px-3.5 py-2.5 rounded-xl bg-white border border-slate-300 text-sm outline-none focus:border-blue-600"
-                />
-              </div>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div>
-                  <label className="text-xs font-bold text-slate-700 block mb-1">Model</label>
-                  <select
-                    value={settings.openaiModel}
-                    onChange={(e) => updateSettings({ openaiModel: e.target.value })}
-                    className="w-full px-3.5 py-2.5 rounded-xl bg-white border border-slate-300 text-sm outline-none focus:border-blue-600"
-                  >
-                    <option value="gpt-4o-mini">gpt-4o-mini (Fast)</option>
-                    <option value="gpt-4o">gpt-4o (Best vision &amp; math)</option>
-                  </select>
-                </div>
-                <div>
-                  <label className="text-xs font-bold text-slate-700 block mb-1">OpenAI Voice (TTS)</label>
-                  <select
-                    value={settings.openaiVoice}
-                    onChange={(e) => updateSettings({ openaiVoice: e.target.value })}
-                    className="w-full px-3.5 py-2.5 rounded-xl bg-white border border-slate-300 text-sm outline-none focus:border-blue-600"
-                  >
-                    {['alloy', 'nova', 'shimmer', 'echo', 'onyx'].map((v) => (
-                      <option key={v} value={v}>{v}</option>
-                    ))}
-                  </select>
-                </div>
-              </div>
-              <label className="flex items-center gap-2 text-xs font-semibold text-slate-700 cursor-pointer pt-1">
-                <input
-                  type="checkbox"
-                  checked={settings.useOpenAITts}
-                  onChange={(e) => updateSettings({ useOpenAITts: e.target.checked })}
-                  className="rounded accent-blue-600"
-                />
-                Use OpenAI neural TTS instead of browser voice
-              </label>
-            </div>
-          )}
-
-          {/* Claude config */}
-          {settings.provider === 'claude' && (
-            <div className="space-y-3 rounded-2xl bg-[#FAF9F5] p-4 border border-[#e6e2d8]">
-              <div>
-                <label className="text-xs font-bold text-slate-700 block mb-1">Anthropic API Key</label>
-                <input
-                  type="password"
-                  value={settings.claudeApiKey}
-                  onChange={(e) => updateSettings({ claudeApiKey: e.target.value })}
-                  placeholder={serverHealth.hasClaude ? 'Using server .env key (override optional)' : 'sk-ant-...'}
-                  className="w-full px-3.5 py-2.5 rounded-xl bg-white border border-slate-300 text-sm outline-none focus:border-blue-600"
-                />
-              </div>
-              <div>
-                <label className="text-xs font-bold text-slate-700 block mb-1">Claude Model</label>
-                <select
-                  value={settings.claudeModel}
-                  onChange={(e) => updateSettings({ claudeModel: e.target.value })}
-                  className="w-full px-3.5 py-2.5 rounded-xl bg-white border border-slate-300 text-sm outline-none focus:border-blue-600"
-                >
-                  <option value="claude-3-5-sonnet-20241022">claude-3-5-sonnet (Recommended)</option>
-                  <option value="claude-3-5-haiku-20241022">claude-3-5-haiku (Fast)</option>
-                </select>
-              </div>
-            </div>
-          )}
-
-          {/* Voice & Language */}
+          {/* Voice */}
           <div className="space-y-4">
             <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-slate-500">
               <Volume2 className="w-4 h-4" />
-              Voice &amp; Language
+              Voice
             </div>
             <div className="flex items-center justify-between">
               <span className="text-sm font-medium text-slate-700">Speak tutor explanations aloud</span>
@@ -225,20 +135,6 @@ export const SettingsModal: React.FC = () => {
                 onChange={(e) => updateSettings({ speechRate: Number(e.target.value) })}
                 className="w-full accent-blue-600"
               />
-            </div>
-            <div>
-              <label className="text-xs font-bold text-slate-700 block mb-1">Default Lesson Language (10 supported)</label>
-              <select
-                value={settings.defaultLanguage}
-                onChange={(e) => updateSettings({ defaultLanguage: e.target.value as any })}
-                className="w-full px-3.5 py-2.5 rounded-xl bg-white border border-slate-300 text-sm outline-none focus:border-blue-600"
-              >
-                {LANGUAGES.map((l) => (
-                  <option key={l.code} value={l.code}>
-                    {l.flag} {l.native} ({l.name})
-                  </option>
-                ))}
-              </select>
             </div>
           </div>
         </div>
