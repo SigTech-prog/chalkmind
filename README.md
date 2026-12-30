@@ -27,7 +27,7 @@ Interactive AI whiteboard tutor built from scratch with **Vite + React 19 + Type
 ## Running Locally
 
 ```bash
-cd /data/user/0/ai.antigem/files/home/projects/ahaboard
+cd /data/user/0/ai.antigem/files/home/projects/chalkmind
 pnpm install
 pnpm run dev
 ```
